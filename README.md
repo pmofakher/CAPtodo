@@ -49,6 +49,23 @@ production identifiers before publishing.
 
 ## Development
 
+### Branding
+
+The official source logo is `logos/Golden Feather Mountain Emblem.png`. This exact
+file is bundled for the calendar header and used to generate Windows, macOS,
+Android, and iOS icons. Regenerate from the project root after `flutter pub get`:
+
+```sh
+dart run tool/generate_icons.dart
+```
+
+The wrapper preserves an unrelated Xcode boolean setting that the icon generator
+would otherwise overwrite. Linux bundles the original PNG as `data/captodo.png`
+for the GTK window, plus a desktop entry and icon under `share/` for packaging.
+The Linux launcher needs the bundle executable on PATH and its desktop/icon files
+installed in standard desktop locations by a future package installer. Native
+platform icon appearance has not yet been verified in installed builds.
+
 Run from this directory with Flutter on PATH:
 
 ```sh

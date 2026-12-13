@@ -1,0 +1,13 @@
+flutter_launcher_icons:
+  image_path: "logos/Golden Feather Mountain Emblem.png"
+  android: true
+  ios: true
+  remove_alpha_ios: true
+  background_color_ios: "#f6eee7"
+  windows:
+    generate: true
+    image_path: "logos/Golden Feather Mountain Emblem.png"
+    icon_size: 256
+  macos:
+    generate: true
+    image_path: "logos/Golden Feather Mountain Emblem.png"

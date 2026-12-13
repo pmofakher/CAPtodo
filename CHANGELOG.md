@@ -1,5 +1,31 @@
 # CAPtodo — گزارش تغییرات / Changelog
 
+## 0.0.3+3 — 2026-12-13
+
+- فارسی: فایل اصلی `logos/Golden Feather Mountain Emblem.png` به‌عنوان لوگو و
+  آیکون رسمی CAPtodo اضافه شد و در سربرگ تقویم نمایش داده می‌شود. تصویر اصلی
+  بدون تغییر نگه داشته شد؛ سایر تصاویر پوشه لوگو وارد این کامیت نشدند.
+- English: Added `logos/Golden Feather Mountain Emblem.png` as the official CAPtodo
+  logo and icon source, displaying it in the calendar header. Preserved the original
+  image; other logo-folder images were not included in this commit.
+- فارسی: آیکون ویندوز، پنج اندازه اندروید و مجموعه آیکون‌های مک و iOS تولید شد.
+  برای لینوکس، تصویر پنجره و فایل‌های آیکون و لانچر برای بسته‌بندی اضافه شدند؛
+  ثبت لانچر در سیستم بر عهده بسته نصبی آینده است.
+- English: Generated the Windows ICO, five Android densities, and macOS/iOS icon
+  catalogs. Added Linux window-icon loading and bundled launcher/icon resources
+  for packaging; desktop registration remains the responsibility of a future installer.
+- فارسی: تنظیمات تولید آیکون و اسکریپت تکرارپذیر اضافه شد. اسکریپت از تغییر
+  ناخواسته تنظیم بولی Xcode توسط ابزار تولید آیکون جلوگیری می‌کند. فایل‌های
+  تولیدشده ثبت پلاگین‌های FFI ویندوز و لینوکس هم به‌روز شدند.
+- English: Added reproducible icon-generation configuration and a wrapper preserving
+  an unrelated Xcode boolean affected by the generator. Refreshed generated Windows
+  and Linux FFI plugin registration metadata.
+- فارسی: اندازه‌های آیکون‌ها و نبود کانال شفافیت در iOS بررسی شدند. شش تست
+  موجود و تحلیل کد بدون خطا گذشتند؛ نمایش آیکون در خروجی‌های نصب‌شده هنوز
+  بررسی نشده است.
+- English: Verified icon dimensions and opaque iOS assets. All six existing tests
+  and static analysis passed. Installed native icon appearance remains unverified.
+
 ## 0.0.2+2 — 2026-12-13
 
 ### تقویم و تسک‌ها / Calendar and tasks

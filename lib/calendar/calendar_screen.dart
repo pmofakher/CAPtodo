@@ -370,7 +370,13 @@ class _CalendarScreenState extends State<CalendarScreen>
         final heading = Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.calendar_view_month_rounded, size: 23),
+            Image.asset(
+              'logos/Golden Feather Mountain Emblem.png',
+              width: 36,
+              height: 36,
+              semanticLabel: 'CAPtodo',
+              filterQuality: FilterQuality.medium,
+            ),
             const SizedBox(width: 12),
             Flexible(
               child: Column(

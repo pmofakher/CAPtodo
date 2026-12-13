@@ -91,6 +91,17 @@ install(CODE "
 set(INSTALL_BUNDLE_DATA_DIR "${CMAKE_INSTALL_PREFIX}/data")
 set(INSTALL_BUNDLE_LIB_DIR "${CMAKE_INSTALL_PREFIX}/lib")
 
+# Keep the window icon in the portable bundle and include desktop integration
+# resources for distribution packaging. System-wide registration is separate.
+set(CAPTODO_ICON "${CMAKE_CURRENT_SOURCE_DIR}/../logos/Golden Feather Mountain Emblem.png")
+install(FILES "${CAPTODO_ICON}" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}"
+  RENAME "captodo.png" COMPONENT Runtime)
+install(FILES "${CAPTODO_ICON}"
+  DESTINATION "${CMAKE_INSTALL_PREFIX}/share/pixmaps"
+  RENAME "${APPLICATION_ID}.png" COMPONENT Runtime)
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/packaging/com.example.captodo.desktop"
+  DESTINATION "${CMAKE_INSTALL_PREFIX}/share/applications" COMPONENT Runtime)
+
 install(TARGETS ${BINARY_NAME} RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}"
   COMPONENT Runtime)
 

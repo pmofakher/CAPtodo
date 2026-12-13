@@ -1,0 +1,10 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=CAPtodo
+Comment=Calendar and task planner
+Exec=captodo
+Icon=com.example.captodo
+Terminal=false
+Categories=Office;Calendar;
+StartupWMClass=com.example.captodo
