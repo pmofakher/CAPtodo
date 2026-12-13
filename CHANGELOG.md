@@ -1,5 +1,45 @@
 # CAPtodo — گزارش تغییرات / Changelog
 
+## 0.0.5+5 — 2026-12-13
+
+- فارسی: انتخاب چند تسک عادی با Ctrl و کلیک اضافه شد. موارد انتخاب‌شده کادر
+  مشخص دارند؛ کلیک مجدد با Ctrl انتخاب را برمی‌دارد. انتخاب با Esc یا دکمه
+  لغو انتخاب پاک می‌شود و هنگام جابه‌جایی بین هفته‌ها حفظ می‌شود.
+- English: Added Ctrl-click multi-selection for ordinary calendar tasks, selection
+  outlines, Ctrl-click deselection, Escape/clear controls, and selection across weeks.
+- فارسی: با نگه‌داشتن Alt و درگ، یک تسک یا گروه انتخاب‌شده روی روز مقصد کپی
+  می‌شود. پس از انتخاب، می‌توان Ctrl را رها کرد یا همراه Alt نگه داشت. اگر
+  درگ از تسکی خارج از گروه شروع شود، فقط همان تسک کپی می‌شود.
+- English: Added Alt-drag duplication of a single task or selected group. Ctrl can
+  be released after selecting or kept held with Alt. Dragging an unselected task
+  copies that task alone.
+- فارسی: روز مقصد بر اساس تسکی است که درگ از آن شروع شده؛ فاصله روزهای سایر
+  تسک‌ها، ساعت، یادداشت و رنگ حفظ می‌شوند. نسخه‌های تازه شناسه یکتا دارند و
+  تیک انجام آن‌ها خاموش است. تسک‌های اصلی جابه‌جا یا حذف نمی‌شوند.
+- English: Anchored destination placement to the grabbed task, preserving each
+  member's day offset, time, notes, and color. Copies get unique IDs and start
+  unchecked; originals remain intact.
+- فارسی: پیش‌نمایش شناور تعداد تسک‌ها و مشخص‌کردن روزهای مقصد اضافه شد. اسکرول
+  هفته‌ها حین درگ کار می‌کند، حتی اگر هفته مبدأ از صفحه خارج شود. رهاکردن Alt
+  پیش از رهاکردن موس، زدن Esc هنگام درگ یا رهاکردن خارج از جدول کپی را لغو می‌کند.
+  کلیک با Ctrl روی چک‌باکس هم به جای ثبت انجام، انتخاب را تغییر می‌دهد.
+- English: Added floating group feedback and destination-day highlights. Weekly
+  scrolling works during drags even when the source week is disposed. Alt release,
+  Escape, and outside-grid drops cancel copying. Ctrl-clicking a checkbox changes
+  selection instead of completion.
+- فارسی: این میان‌برها برای تسک‌های عادی هستند؛ برنامه داروها و روتین‌ها از
+  بخش‌های مستقل مدیریت می‌شود. ذخیره نسخه‌های جدید از مسیر ذخیره قبلی انجام
+  می‌شود و در خطای ذخیره، امکان تلاش مجدد باقی می‌ماند.
+- English: Scoped copying to ordinary tasks, preserving separate medication and
+  routine definitions. Copies use the existing persistence and save-retry flow.
+- فارسی: ۱۰ تست جدید برای انتخاب، کپی تکی و گروهی، حفظ اطلاعات و مرز سال،
+  لغو عملیات، اسکرول حین درگ و تلاش مجدد ذخیره اضافه شدند. هر ۲۸ تست و تحلیل
+  کد پاس شدند. بررسی روی فایل اجرایی ویندوز همچنان به تکمیل ابزار ساخت نیاز دارد.
+- English: Added 10 tests covering selection, single/group copying, metadata/year
+  boundaries, cancellation, dragging across scrolled weeks, and save retries. All
+  28 tests and static analysis passed. Native Windows verification still requires
+  completing the local build toolchain.
+
 ## 0.0.4+4 — 2026-12-13
 
 ### داروها و روتین‌ها / Medications and routines

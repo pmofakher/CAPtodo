@@ -2,11 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:shamsi_date/shamsi_date.dart';
 
 import 'calendar_models.dart';
 import 'calendar_storage.dart';
 import 'task_dialog.dart';
+import 'task_copy.dart';
 import '../planner/occurrences.dart';
 import '../planner/planner_controller.dart';
 import '../planner/planner_icons.dart';
@@ -36,12 +38,24 @@ class _CalendarScreenState extends State<CalendarScreen>
   String? _loadError;
   String? _saveError;
   Timer? _wheelTimer;
+  final _selectedTaskIds = <String>{};
+  TaskCopyBundle? _dragBundle;
+  DateTime? _hoverDate;
+  Set<String> _previewDates = {};
+  bool _dragCancelled = false;
+  int _copySequence = 0;
+
+  bool get _altPressed => HardwareKeyboard.instance.isAltPressed;
+  bool get _ctrlPressed => HardwareKeyboard.instance.isControlPressed;
+  bool get _canDrop => _altPressed && !_dragCancelled && !_moving;
 
   DateTime get _firstDate => shiftDays(_anchor, (_page - _center) * 7);
 
   @override
   void initState() {
     super.initState();
+    HardwareKeyboard.instance.addHandler(_onKey);
+    GestureBinding.instance.pointerRouter.addGlobalRoute(_onGlobalPointer);
     _transition = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 420),
@@ -55,7 +69,10 @@ class _CalendarScreenState extends State<CalendarScreen>
   void _syncData() {
     if (!mounted) return;
     if (widget.storage case final PlannerController controller) {
-      setState(() => _data = controller.data);
+      setState(() {
+        _data = controller.data;
+        _selectedTaskIds.retainAll(_data.tasks.map((task) => task.id));
+      });
     }
   }
 
@@ -94,12 +111,126 @@ class _CalendarScreenState extends State<CalendarScreen>
 
   @override
   void dispose() {
+    HardwareKeyboard.instance.removeHandler(_onKey);
+    GestureBinding.instance.pointerRouter.removeGlobalRoute(_onGlobalPointer);
     if (widget.storage case final PlannerController controller) {
       controller.removeListener(_syncData);
     }
     _wheelTimer?.cancel();
     _transition.dispose();
     super.dispose();
+  }
+
+  bool _onKey(KeyEvent event) {
+    if (!mounted) return false;
+    const modifiers = [
+      LogicalKeyboardKey.altLeft,
+      LogicalKeyboardKey.altRight,
+      LogicalKeyboardKey.controlLeft,
+      LogicalKeyboardKey.controlRight,
+    ];
+    if (event.logicalKey == LogicalKeyboardKey.escape &&
+        event is KeyDownEvent) {
+      setState(() {
+        if (_dragBundle != null) {
+          _dragCancelled = true;
+        } else {
+          _selectedTaskIds.clear();
+        }
+        _refreshPreview();
+      });
+    } else if (modifiers.contains(event.logicalKey)) {
+      setState(_refreshPreview);
+    }
+    return false;
+  }
+
+  void _onGlobalPointer(PointerEvent event) {
+    // The source tile may leave the viewport while scrolling during a drag.
+    // Its Draggable can then be disposed, so clean up from the pointer as well.
+    if (_dragBundle != null &&
+        (event is PointerUpEvent || event is PointerCancelEvent)) {
+      scheduleMicrotask(_finishDrag);
+    }
+  }
+
+  void _refreshPreview() {
+    _previewDates = _canDrop && _hoverDate != null && _dragBundle != null
+        ? _dragBundle!.previewDates(_hoverDate!)
+        : {};
+  }
+
+  void _finishDrag() {
+    if (!mounted || _dragBundle == null) return;
+    setState(() {
+      _dragBundle = null;
+      _hoverDate = null;
+      _previewDates = {};
+      _dragCancelled = false;
+    });
+  }
+
+  void _hoverCopy(DateTime date) {
+    if (dateKey(date) == (_hoverDate == null ? null : dateKey(_hoverDate!))) {
+      return;
+    }
+    setState(() {
+      _hoverDate = date;
+      _refreshPreview();
+    });
+  }
+
+  void _selectTask(CalendarTask task) {
+    if (task.kind != EntryKind.task) return;
+    setState(() {
+      if (!_selectedTaskIds.remove(task.id)) _selectedTaskIds.add(task.id);
+    });
+  }
+
+  void _taskTap(CalendarTask task) {
+    if (_ctrlPressed) {
+      _selectTask(task);
+      return;
+    }
+    if (_altPressed) return;
+    setState(_selectedTaskIds.clear);
+    _showDay(task.date);
+  }
+
+  void _taskCheck(CalendarTask task) {
+    if (_ctrlPressed) {
+      _selectTask(task);
+      return;
+    }
+    if (!_altPressed) _toggle(task);
+  }
+
+  void _dayTap(DateTime date) {
+    if (_ctrlPressed || _altPressed || _dragBundle != null) return;
+    setState(_selectedTaskIds.clear);
+    _addTask(date);
+  }
+
+  TaskCopyBundle _bundleFor(CalendarTask task) => TaskCopyBundle(
+    anchorId: task.id,
+    tasks: _selectedTaskIds.contains(task.id)
+        ? _data.tasks.where((item) => _selectedTaskIds.contains(item.id))
+        : [task],
+  );
+
+  void _acceptCopy(TaskCopyBundle bundle, DateTime date) {
+    if (!_canDrop) return;
+    final stamp = DateTime.now().microsecondsSinceEpoch;
+    final copies = duplicateTasks(
+      bundle,
+      date,
+      createId: () => 'copy:$stamp:${_copySequence++}',
+      existingIds: _data.tasks.map((task) => task.id),
+    );
+    setState(() {
+      _data = _data.copyWith(tasks: [..._data.tasks, ...copies]);
+    });
+    _persist();
   }
 
   Future<void> _move(int delta) async {
@@ -274,6 +405,7 @@ class _CalendarScreenState extends State<CalendarScreen>
         child: Column(
           children: [
             _toolbar(),
+            _selectionBar(),
             if (_saveError != null)
               MaterialBanner(
                 content: Text(_saveError!),
@@ -309,6 +441,11 @@ class _CalendarScreenState extends State<CalendarScreen>
                   key: const Key('calendar-grid'),
                   onPointerSignal: _onSignal,
                   child: GestureDetector(
+                    supportedDevices: const {
+                      PointerDeviceKind.touch,
+                      PointerDeviceKind.stylus,
+                      PointerDeviceKind.invertedStylus,
+                    },
                     onVerticalDragEnd: (details) {
                       final velocity = details.primaryVelocity ?? 0;
                       if (velocity.abs() > 80) _move(velocity < 0 ? 1 : -1);
@@ -368,6 +505,38 @@ class _CalendarScreenState extends State<CalendarScreen>
       ),
     );
   }
+
+  Widget _selectionBar() => SizedBox(
+    height: 34,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              _dragCancelled
+                  ? 'کپی لغو شد؛ دکمه موس را رها کنید.'
+                  : _dragBundle != null
+                  ? '${_dragBundle!.tasks.length} تسک برای کپی${_hoverDate == null ? '' : ' · مقصد: ${fullDateLabel(_hoverDate!, _data.jalali)}'} · Alt را نگه دارید'
+                  : _selectedTaskIds.isNotEmpty
+                  ? '${_selectedTaskIds.length} تسک انتخاب شده · Alt + درگ برای کپی · Esc برای لغو انتخاب'
+                  : 'Ctrl + کلیک: انتخاب چندتایی · Alt + درگ: کپی تسک در روز مقصد',
+              textDirection: TextDirection.rtl,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 11, color: Color(0xFF69758F)),
+            ),
+          ),
+          if (_selectedTaskIds.isNotEmpty && _dragBundle == null)
+            IconButton(
+              tooltip: 'لغو انتخاب',
+              icon: const Icon(Icons.close, size: 17),
+              onPressed: () => setState(_selectedTaskIds.clear),
+            ),
+        ],
+      ),
+    ),
+  );
 
   Widget _toolbar() => Padding(
     padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
@@ -526,85 +695,201 @@ class _CalendarScreenState extends State<CalendarScreen>
     final secondary = _data.jalali
         ? '${date.month}/${date.day}'
         : '${Jalali.fromDateTime(date).month}/${Jalali.fromDateTime(date).day}';
-    return Material(
-      color: today
-          ? const Color(0xFFEEF1FF)
-          : date.weekday == DateTime.friday
-          ? const Color(0xFFF2F4FA)
-          : const Color(0xFFF8F9FD),
-      child: InkWell(
-        key: ValueKey('day-${dateKey(date)}'),
-        onTap: () => _addTask(date),
-        child: Container(
-          decoration: const BoxDecoration(
-            border: Border(
-              top: BorderSide(color: Color(0xFFE7EAF2)),
-              right: BorderSide(color: Color(0xFFE7EAF2)),
-            ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(6, 6, 6, 7),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 26,
-                      height: 26,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: today
-                            ? const Color(0xFF526DFF)
-                            : Colors.transparent,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Text(
-                        '$primary',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: today ? FontWeight.w700 : FontWeight.w500,
-                          color: today ? Colors.white : const Color(0xFF34394B),
-                        ),
-                      ),
+    return DragTarget<TaskCopyBundle>(
+      key: ValueKey('drop-${dateKey(date)}'),
+      onWillAcceptWithDetails: (_) => _canDrop,
+      onMove: (_) => _hoverCopy(date),
+      onLeave: (_) {
+        if (_hoverDate != null && dateKey(_hoverDate!) == dateKey(date)) {
+          setState(() {
+            _hoverDate = null;
+            _refreshPreview();
+          });
+        }
+      },
+      onAcceptWithDetails: (details) => _acceptCopy(details.data, date),
+      builder: (context, candidates, rejected) => Material(
+        color: _canDrop && _previewDates.contains(dateKey(date))
+            ? const Color(0xFFDEE5FF)
+            : today
+            ? const Color(0xFFEEF1FF)
+            : date.weekday == DateTime.friday
+            ? const Color(0xFFF2F4FA)
+            : const Color(0xFFF8F9FD),
+        child: InkWell(
+          key: ValueKey('day-${dateKey(date)}'),
+          onTap: () => _dayTap(date),
+          child: Container(
+            foregroundDecoration:
+                _canDrop && _previewDates.contains(dateKey(date))
+                ? BoxDecoration(
+                    border: Border.all(
+                      color: const Color(0xFF526DFF),
+                      width: 2,
                     ),
-                    const Spacer(),
-                    Flexible(
-                      child: Text(
-                        secondary,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 10,
-                          color: Color(0xFF979CAE),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+                  )
+                : null,
+            decoration: const BoxDecoration(
+              border: Border(
+                top: BorderSide(color: Color(0xFFE7EAF2)),
+                right: BorderSide(color: Color(0xFFE7EAF2)),
               ),
-              ...shown.map((task) => _taskChip(task)),
-              if (overflow)
-                SizedBox(
-                  height: 24,
-                  child: TextButton(
-                    style: TextButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 6),
-                    ),
-                    onPressed: () => _showDay(date),
-                    child: Text(
-                      '+${tasks.length - shown.length} بیشتر',
-                      style: const TextStyle(fontSize: 11),
-                    ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(6, 6, 6, 7),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 26,
+                        height: 26,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: today
+                              ? const Color(0xFF526DFF)
+                              : Colors.transparent,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Text(
+                          '$primary',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: today
+                                ? FontWeight.w700
+                                : FontWeight.w500,
+                            color: today
+                                ? Colors.white
+                                : const Color(0xFF34394B),
+                          ),
+                        ),
+                      ),
+                      const Spacer(),
+                      Flexible(
+                        child: Text(
+                          secondary,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 10,
+                            color: Color(0xFF979CAE),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-            ],
+                ...shown.map((task) => _taskChip(task)),
+                if (overflow)
+                  SizedBox(
+                    height: 24,
+                    child: TextButton(
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                      ),
+                      onPressed: () => _showDay(date),
+                      child: Text(
+                        '+${tasks.length - shown.length} بیشتر',
+                        style: const TextStyle(fontSize: 11),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 
-  Widget _taskChip(CalendarTask task) => LayoutBuilder(
+  Widget _taskChip(CalendarTask task) {
+    final selected = _selectedTaskIds.contains(task.id);
+    final tile = Semantics(
+      key: ValueKey('task-${task.id}'),
+      selected: selected,
+      child: DecoratedBox(
+        position: DecorationPosition.foreground,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(5),
+          border: selected
+              ? Border.all(color: const Color(0xFF405DE6), width: 2)
+              : null,
+        ),
+        child: _taskChipBody(task),
+      ),
+    );
+    if (task.kind != EntryKind.task) return tile;
+    final bundle = _bundleFor(task);
+    return MouseRegion(
+      cursor: _altPressed ? SystemMouseCursors.copy : SystemMouseCursors.click,
+      child: Draggable<TaskCopyBundle>(
+        key: ValueKey('drag-${task.id}'),
+        data: bundle,
+        maxSimultaneousDrags: _altPressed && !_moving && _dragBundle == null
+            ? 1
+            : 0,
+        allowedButtonsFilter: (buttons) => buttons == kPrimaryMouseButton,
+        feedback: Material(
+          elevation: 8,
+          color: const Color(0xFFEEF1FF),
+          borderRadius: BorderRadius.circular(10),
+          child: SizedBox(
+            width: 220,
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.copy_rounded,
+                        size: 18,
+                        color: Color(0xFF405DE6),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        'کپی ${bundle.tasks.length} تسک',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  ...bundle.tasks
+                      .take(2)
+                      .map(
+                        (item) => Text(
+                          item.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textDirection: TextDirection.rtl,
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        onDragStarted: () => setState(() {
+          _dragBundle = bundle;
+          _dragCancelled = false;
+          _selectedTaskIds
+            ..clear()
+            ..addAll(bundle.tasks.map((item) => item.id));
+          _refreshPreview();
+        }),
+        onDragEnd: (_) => _finishDrag(),
+        child: tile,
+      ),
+    );
+  }
+
+  Widget _taskChipBody(CalendarTask task) => LayoutBuilder(
     builder: (context, constraints) => Padding(
       padding: const EdgeInsets.fromLTRB(4, 0, 4, 3),
       child: Opacity(
@@ -613,7 +898,7 @@ class _CalendarScreenState extends State<CalendarScreen>
           color: taskColors[task.color],
           borderRadius: BorderRadius.circular(4),
           child: InkWell(
-            onTap: () => _showDay(task.date),
+            onTap: () => _taskTap(task),
             borderRadius: BorderRadius.circular(4),
             child: SizedBox(
               height: 22,
@@ -623,7 +908,7 @@ class _CalendarScreenState extends State<CalendarScreen>
                     width: 24,
                     child: Checkbox(
                       value: task.completed,
-                      onChanged: (_) => _toggle(task),
+                      onChanged: (_) => _taskCheck(task),
                       visualDensity: VisualDensity.compact,
                       side: const BorderSide(color: Color(0xFF767B89)),
                     ),

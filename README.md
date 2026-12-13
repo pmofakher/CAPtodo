@@ -41,6 +41,19 @@ plugins supporting all target platforms.
 - Configurable first weekday, defaulting to Saturday.
 - Click a day to create a task with title, optional notes/time, and a color.
 - Check tasks off in the grid. Overflow opens the full day's task list.
+- Ctrl-click ordinary task tiles to select/deselect a group. Selection is outlined
+  and retained across weeks; Escape or the clear-selection button clears it.
+- Hold Alt and drag an ordinary task onto a day to duplicate it. Dragging a selected
+  task copies the whole selected group; dragging an unselected task copies only
+  that task. Ctrl may be released after selecting or held along with Alt.
+- The grabbed task anchors the drop day. Other selected tasks keep their relative
+  calendar-day offsets, hours, notes, and colors. Originals stay intact and each
+  copy gets a fresh ID and starts unchecked. The preview highlights destination
+  days, and scrolling remains available during a drag.
+- Keep Alt held until releasing the mouse. Releasing Alt before dropping, pressing
+  Escape during the drag, or dropping outside the grid cancels the copy. These
+  shortcuts apply to ordinary tasks; medication/routine schedules remain managed
+  in their own sections.
 - Tasks and settings persist in `CAPtodo/calendar.json` under the operating system's
   application-support directory. Writes are serialized and use a temporary file
   before replacement. Read errors preserve existing data; failed writes offer retry.
