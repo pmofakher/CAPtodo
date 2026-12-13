@@ -1,5 +1,19 @@
 # CAPtodo — گزارش تغییرات / Changelog
 
+## 0.0.1+1 — 2026-12-13
+
+- فارسی: نسخه اولیه در `pubspec.yaml` از مقدار پیش‌فرض Flutter به `0.0.1+1`
+  تغییر کرد. این نسخه شروع شماره‌گذاری پروژه است؛ کامیت‌های قبلی بازنویسی نشدند.
+- English: Replaced Flutter's default version with `0.0.1+1` in `pubspec.yaml`.
+  This establishes the versioning baseline without rewriting previous commits.
+- فارسی: قاعده افزایش یک واحد نسخه و شماره ساخت در هر کامیت جدید در `AGENTS.md`
+  و README ثبت شد. پوش همان کامیت نسخه را دوباره افزایش نمی‌دهد.
+- English: Recorded the per-commit patch and build-number increment policy in
+  `AGENTS.md` and README. Pushing the same commit does not increment it again.
+- فارسی: این تغییر فقط نسخه و مستندات را به‌روز می‌کند و رفتار برنامه تغییری ندارد.
+- English: This update changes version metadata and documentation only; application
+  behavior is unchanged.
+
 ## 2026-12-13 — راه‌اندازی اولیه / Initial setup
 
 این گزارش تغییرات انجام‌شده در راه‌اندازی پروژه را ثبت می‌کند. در تغییرات بعدی،

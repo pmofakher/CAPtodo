@@ -5,6 +5,13 @@ Linux, Android, and iOS.
 
 See [CHANGELOG.md](CHANGELOG.md) for the Persian and English change history.
 
+## Versioning
+
+Versioning starts at `0.0.1+1` in `pubspec.yaml`. Every new commit increments the
+patch version and build number once: `0.0.2+2`, `0.0.3+3`, and so on. Pushing the
+same commit does not increment it again. Each version receives a Persian and
+English changelog entry. See `AGENTS.md` for the repository workflow.
+
 ## Structure
 
 - `windows/`: Windows runner and native integrations (C++).
