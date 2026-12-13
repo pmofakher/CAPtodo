@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'calendar/calendar_screen.dart';
-import 'calendar/calendar_storage.dart';
+import 'planner/planner_shell.dart';
 
 class CAPtodoApp extends StatelessWidget {
   const CAPtodoApp({super.key});
@@ -14,7 +13,7 @@ class CAPtodoApp extends StatelessWidget {
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.indigo),
       ),
-      home: CalendarScreen(storage: FileCalendarStorage()),
+      home: const PlannerShell(),
     );
   }
 }

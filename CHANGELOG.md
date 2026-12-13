@@ -1,5 +1,71 @@
 # CAPtodo — گزارش تغییرات / Changelog
 
+## 0.0.4+4 — 2026-12-13
+
+### داروها و روتین‌ها / Medications and routines
+
+- فارسی: سایدبار با بخش‌های تقویم، داروها و روتین‌ها اضافه شد؛ در عرض کم،
+  ناوبری پایین صفحه نمایش داده می‌شود.
+- English: Added Calendar, Medications, and Routines sidebar destinations, with
+  bottom navigation at narrow widths.
+- فارسی: دوره دارو با تعداد قرص، تاریخ شروع، ساعت‌های متعدد و فاصله تکرار
+  قابل انتخاب اضافه شد. هر نوبت یک قرص است؛ دوره به تعداد تعیین‌شده در تقویم
+  نمایش داده می‌شود و موجودی فقط با ثبت مصرف کم می‌شود. نوار پیشرفت، فهرست
+  نوبت‌ها، بازگرداندن مصرف، توقف و حذف دوره اضافه شدند. نوبت ازدست‌رفته به‌طور
+  خودکار جابه‌جا نمی‌شود و رسیدن ساعت به‌تنهایی به معنای مصرف نیست.
+- English: Added finite medication courses with pill count, start date, multiple
+  times, and a calendar-day interval. Each occurrence represents one pill. Added
+  inventory/progress, dose lists, consumption/undo, pause, and deletion. Reaching
+  a time does not consume stock; missed occurrences are not automatically shifted.
+- فارسی: جدول مستقل روتین‌ها با عنوان، آیکون، روزهای تکرار، ساعت یادآوری،
+  مدت تخمینی و ثبت انجام روزانه اضافه شد. منوی سه‌نقطه تقویم، نمایش تسک‌ها
+  و داروها یا نمایش همراه با روتین‌ها را انتخاب و ذخیره می‌کند.
+- English: Added a separate routines table with title, icon, weekdays, reminder
+  time, estimated duration, and per-day completion. The calendar three-dot menu
+  persists task/medication-only versus combined routine visibility.
+
+### یادآوری و ذخیره / Reminders and persistence
+
+- فارسی: اتصال بومی اعلان ویندوز با صدای سیستم، آیکون کنار ساعت، بازکردن
+  دوباره پنجره و خروج کامل اضافه شد. مطابق انتخاب کاربر، ضربدر پنجره بعد از
+  آماده‌شدن آیکون، برنامه را کنار ساعت نگه می‌دارد. دکمه آزمایش اعلان و وضعیت
+  یادآوری هم اضافه شدند. صدا و نمایش از تنظیمات اعلان و سکوت ویندوز پیروی می‌کنند.
+- English: Added native Windows notification-area delivery with system sound,
+  tray restore/full exit, a notification test, and delivery status. As requested,
+  closing the initialized window keeps the application in the tray. Delivery and
+  audio respect Windows notification/quiet settings.
+- فارسی: بررسی ساعت، ادغام اعلان‌های هم‌زمان، جلوگیری از اعلان تکراری پس از
+  بازکردن دوباره برنامه و تلاش مجدد پس از خطا اضافه شدند. پس از بیدارشدن سیستم،
+  فقط موعدهای پنج دقیقه اخیر بررسی می‌شوند. اجرای هم‌زمان دو نسخه در ویندوز
+  محدود شد و بازیابی آیکون پس از راه‌اندازی دوباره Explorer اضافه شد.
+- English: Added wall-clock checks, grouped simultaneous reminders, persisted
+  duplicate suppression, retry, five-minute resume catch-up, Windows single-instance
+  protection, and tray recovery after Explorer restarts.
+- فارسی: قالب ذخیره به نسخه ۲ ارتقا یافت و داده‌های قبلی نسخه ۱ حفظ می‌شوند.
+  داروها و روتین‌ها جدا ذخیره و نوبت‌های تقویم از روی برنامه ساخته می‌شوند.
+  بازسازی صفحه در تغییر اندازه پنجره، آخرین اطلاعات را حفظ می‌کند.
+- English: Upgraded storage to schema 2 with schema 1 compatibility. Definitions
+  remain separate from ordinary tasks and generate calendar occurrences on demand.
+  Recreated screens retain the latest application snapshot.
+
+### بررسی‌ها و محدودیت‌ها / Validation and limits
+
+- فارسی: ۱۸ تست شامل تعداد و مرز دوره، پیشرفت مصرف، روزهای روتین، مهاجرت و
+  بازخوانی فایل، ثبت اعلان، تلاش مجدد، نیمه‌شب، ازسرگیری، فیلتر و گردش رابط
+  پاس شدند. تحلیل کد و پیش‌نمایش تصویری صفحه‌ها هم بررسی شدند.
+- English: All 18 tests passed, covering finite schedules, consumption, weekdays,
+  migration/file reload, delivery receipts/retry, midnight/resume, filters, and UI
+  flows. Static analysis passed and rendered page previews were inspected.
+- فارسی: تست‌های ارسال از مقصد آزمایشی استفاده می‌کنند. کامپایل بومی، آیکون
+  کنار ساعت و صدای واقعی هنوز تأیید نشده‌اند؛ نصب Visual Studio Build Tools
+  این دستگاه ناقص است. یادآوری پس از خروج کامل یا خاموش‌شدن رایانه فعال نیست؛
+  شروع خودکار با ورود به ویندوز تنظیم نشده و اعلان سایر سیستم‌عامل‌ها هنوز
+  پیاده‌سازی نشده است.
+- English: Delivery tests use a fake endpoint. Native compilation, tray behavior,
+  and real sound remain unverified because local Visual Studio Build Tools is
+  incomplete. Reminders stop on full exit/power-off; login autostart and notification
+  delivery on other operating systems are not implemented.
+
 ## 0.0.3+3 — 2026-12-13
 
 - فارسی: فایل اصلی `logos/Golden Feather Mountain Emblem.png` به‌عنوان لوگو و

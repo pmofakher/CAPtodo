@@ -1,5 +1,9 @@
 import 'package:shamsi_date/shamsi_date.dart';
 
+import '../planner/recurring_models.dart';
+
+enum EntryKind { task, medication, routine }
+
 DateTime dateOnly(DateTime value) =>
     DateTime(value.year, value.month, value.day);
 
@@ -65,6 +69,11 @@ class CalendarTask {
     this.minutes,
     this.color = 0,
     this.completed = false,
+    this.kind = EntryKind.task,
+    this.sourceId,
+    this.occurrenceIndex,
+    this.durationMinutes,
+    this.icon,
   });
 
   final String id;
@@ -74,6 +83,11 @@ class CalendarTask {
   final int? minutes;
   final int color;
   final bool completed;
+  final EntryKind kind;
+  final String? sourceId;
+  final int? occurrenceIndex;
+  final int? durationMinutes;
+  final String? icon;
 
   CalendarTask toggle() => CalendarTask(
     id: id,
@@ -83,6 +97,11 @@ class CalendarTask {
     minutes: minutes,
     color: color,
     completed: !completed,
+    kind: kind,
+    sourceId: sourceId,
+    occurrenceIndex: occurrenceIndex,
+    durationMinutes: durationMinutes,
+    icon: icon,
   );
 
   Map<String, Object?> toJson() => {
@@ -112,23 +131,55 @@ class CalendarData {
     this.firstWeekday = DateTime.saturday,
     this.jalali = true,
     this.visibleWeeks = 3,
+    this.medications = const [],
+    this.routines = const [],
+    this.showRoutines = true,
+    this.deliveredReminders = const {},
   });
 
   final List<CalendarTask> tasks;
   final int firstWeekday;
   final bool jalali;
   final int visibleWeeks;
+  final List<Medication> medications;
+  final List<Routine> routines;
+  final bool showRoutines;
+  final Map<String, String> deliveredReminders;
+
+  CalendarData copyWith({
+    List<CalendarTask>? tasks,
+    int? firstWeekday,
+    bool? jalali,
+    int? visibleWeeks,
+    List<Medication>? medications,
+    List<Routine>? routines,
+    bool? showRoutines,
+    Map<String, String>? deliveredReminders,
+  }) => CalendarData(
+    tasks: tasks ?? this.tasks,
+    firstWeekday: firstWeekday ?? this.firstWeekday,
+    jalali: jalali ?? this.jalali,
+    visibleWeeks: visibleWeeks ?? this.visibleWeeks,
+    medications: medications ?? this.medications,
+    routines: routines ?? this.routines,
+    showRoutines: showRoutines ?? this.showRoutines,
+    deliveredReminders: deliveredReminders ?? this.deliveredReminders,
+  );
 
   Map<String, Object?> toJson() => {
-    'schema': 1,
+    'schema': 2,
     'tasks': tasks.map((task) => task.toJson()).toList(),
     'firstWeekday': firstWeekday,
     'jalali': jalali,
     'visibleWeeks': visibleWeeks,
+    'medications': medications.map((value) => value.toJson()).toList(),
+    'routines': routines.map((value) => value.toJson()).toList(),
+    'showRoutines': showRoutines,
+    'deliveredReminders': deliveredReminders,
   };
 
   factory CalendarData.fromJson(Map<String, dynamic> json) {
-    if (json['schema'] != 1) {
+    if (json['schema'] != 1 && json['schema'] != 2) {
       throw const FormatException('Unsupported calendar data format');
     }
     return CalendarData(
@@ -138,6 +189,15 @@ class CalendarData {
       firstWeekday: (json['firstWeekday'] as int).clamp(1, 7),
       jalali: json['jalali'] as bool,
       visibleWeeks: (json['visibleWeeks'] as int).clamp(1, 4),
+      medications: (json['medications'] as List? ?? [])
+          .map((value) => Medication.fromJson(value as Map<String, dynamic>))
+          .toList(),
+      routines: (json['routines'] as List? ?? [])
+          .map((value) => Routine.fromJson(value as Map<String, dynamic>))
+          .toList(),
+      showRoutines: json['showRoutines'] as bool? ?? true,
+      deliveredReminders: (json['deliveredReminders'] as Map? ?? {})
+          .cast<String, String>(),
     );
   }
 }

@@ -7,6 +7,9 @@ import 'package:shamsi_date/shamsi_date.dart';
 import 'calendar_models.dart';
 import 'calendar_storage.dart';
 import 'task_dialog.dart';
+import '../planner/occurrences.dart';
+import '../planner/planner_controller.dart';
+import '../planner/planner_icons.dart';
 
 class CalendarScreen extends StatefulWidget {
   const CalendarScreen({super.key, required this.storage, this.today});
@@ -43,7 +46,17 @@ class _CalendarScreenState extends State<CalendarScreen>
       vsync: this,
       duration: const Duration(milliseconds: 420),
     );
+    if (widget.storage case final PlannerController controller) {
+      controller.addListener(_syncData);
+    }
     _load();
+  }
+
+  void _syncData() {
+    if (!mounted) return;
+    if (widget.storage case final PlannerController controller) {
+      setState(() => _data = controller.data);
+    }
   }
 
   Future<void> _load() async {
@@ -81,6 +94,9 @@ class _CalendarScreenState extends State<CalendarScreen>
 
   @override
   void dispose() {
+    if (widget.storage case final PlannerController controller) {
+      controller.removeListener(_syncData);
+    }
     _wheelTimer?.cancel();
     _transition.dispose();
     super.dispose();
@@ -143,7 +159,7 @@ class _CalendarScreenState extends State<CalendarScreen>
     );
     if (task == null || !mounted) return;
     setState(
-      () => _data = CalendarData(
+      () => _data = _data.copyWith(
         tasks: [..._data.tasks, task],
         firstWeekday: _data.firstWeekday,
         jalali: _data.jalali,
@@ -154,16 +170,7 @@ class _CalendarScreenState extends State<CalendarScreen>
   }
 
   void _toggle(CalendarTask task) {
-    setState(
-      () => _data = CalendarData(
-        tasks: _data.tasks
-            .map((item) => item.id == task.id ? item.toggle() : item)
-            .toList(),
-        firstWeekday: _data.firstWeekday,
-        jalali: _data.jalali,
-        visibleWeeks: _data.visibleWeeks,
-      ),
-    );
+    setState(() => _data = toggleEntry(_data, task));
     _persist();
   }
 
@@ -232,7 +239,7 @@ class _CalendarScreenState extends State<CalendarScreen>
     );
     if (result == true && mounted) {
       _reconfigure(
-        CalendarData(
+        _data.copyWith(
           tasks: _data.tasks,
           firstWeekday: firstWeekday,
           jalali: jalali,
@@ -428,7 +435,7 @@ class _CalendarScreenState extends State<CalendarScreen>
                 onChanged: _moving
                     ? null
                     : (value) => _reconfigure(
-                        CalendarData(
+                        _data.copyWith(
                           tasks: _data.tasks,
                           firstWeekday: _data.firstWeekday,
                           jalali: _data.jalali,
@@ -469,6 +476,27 @@ class _CalendarScreenState extends State<CalendarScreen>
               onPressed: _moving ? null : _settings,
               icon: const Icon(Icons.tune_rounded, size: 20),
             ),
+            PopupMenuButton<bool>(
+              tooltip: 'نمایش تقویم',
+              icon: const Icon(Icons.more_horiz),
+              initialValue: _data.showRoutines,
+              onSelected: (value) {
+                setState(() => _data = _data.copyWith(showRoutines: value));
+                _persist();
+              },
+              itemBuilder: (_) => [
+                CheckedPopupMenuItem(
+                  value: false,
+                  checked: !_data.showRoutines,
+                  child: const Text('فقط تسک‌ها و داروها'),
+                ),
+                CheckedPopupMenuItem(
+                  value: true,
+                  checked: _data.showRoutines,
+                  child: const Text('تسک‌ها و روتین‌ها'),
+                ),
+              ],
+            ),
           ],
         );
         return compact
@@ -488,11 +516,7 @@ class _CalendarScreenState extends State<CalendarScreen>
 
   Widget _dayCell(DateTime date, double height) {
     final today = dateKey(date) == dateKey(_today);
-    final tasks =
-        _data.tasks
-            .where((task) => dateKey(task.date) == dateKey(date))
-            .toList()
-          ..sort((a, b) => (a.minutes ?? -1).compareTo(b.minutes ?? -1));
+    final tasks = entriesOn(_data, date);
     final capacity = ((height - 46) / 25).floor().clamp(0, 100);
     final overflow = tasks.length > capacity;
     final shown = tasks.take(
@@ -580,59 +604,69 @@ class _CalendarScreenState extends State<CalendarScreen>
     );
   }
 
-  Widget _taskChip(CalendarTask task) => Padding(
-    padding: const EdgeInsets.fromLTRB(4, 0, 4, 3),
-    child: Opacity(
-      opacity: task.completed ? 0.45 : 1,
-      child: Material(
-        color: taskColors[task.color],
-        borderRadius: BorderRadius.circular(4),
-        child: InkWell(
-          onTap: () => _showDay(task.date),
+  Widget _taskChip(CalendarTask task) => LayoutBuilder(
+    builder: (context, constraints) => Padding(
+      padding: const EdgeInsets.fromLTRB(4, 0, 4, 3),
+      child: Opacity(
+        opacity: task.completed ? 0.45 : 1,
+        child: Material(
+          color: taskColors[task.color],
           borderRadius: BorderRadius.circular(4),
-          child: SizedBox(
-            height: 22,
-            child: Row(
-              children: [
-                SizedBox(
-                  width: 24,
-                  child: Checkbox(
-                    value: task.completed,
-                    onChanged: (_) => _toggle(task),
-                    visualDensity: VisualDensity.compact,
-                    side: const BorderSide(color: Color(0xFF767B89)),
+          child: InkWell(
+            onTap: () => _showDay(task.date),
+            borderRadius: BorderRadius.circular(4),
+            child: SizedBox(
+              height: 22,
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 24,
+                    child: Checkbox(
+                      value: task.completed,
+                      onChanged: (_) => _toggle(task),
+                      visualDensity: VisualDensity.compact,
+                      side: const BorderSide(color: Color(0xFF767B89)),
+                    ),
                   ),
-                ),
-                Expanded(
-                  child: Tooltip(
-                    message: task.title,
-                    child: Text(
-                      task.title,
-                      textDirection: TextDirection.rtl,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: const Color(0xFF3D4255),
-                        decoration: task.completed
-                            ? TextDecoration.lineThrough
-                            : null,
+                  if (task.kind != EntryKind.task && constraints.maxWidth >= 56)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 3),
+                      child: Icon(
+                        plannerIcon(task.icon ?? 'exercise'),
+                        size: 12,
+                      ),
+                    ),
+                  Expanded(
+                    child: Tooltip(
+                      message: task.title,
+                      child: Text(
+                        task.title,
+                        textDirection: TextDirection.rtl,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: const Color(0xFF3D4255),
+                          decoration: task.completed
+                              ? TextDecoration.lineThrough
+                              : null,
+                        ),
                       ),
                     ),
                   ),
-                ),
-                if (task.minutes != null)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: Text(
-                      _timeLabel(task.minutes!),
-                      style: const TextStyle(
-                        fontSize: 10,
-                        color: Color(0xFF63697C),
+                  if (task.minutes != null && constraints.maxWidth >= 105)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: Text(
+                        '${_timeLabel(task.minutes!)}${task.durationMinutes == null || constraints.maxWidth < 170 ? '' : ' · ${task.durationMinutes}m'}',
+                        style: const TextStyle(
+                          fontSize: 10,
+                          color: Color(0xFF63697C),
+                        ),
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -644,9 +678,6 @@ class _CalendarScreenState extends State<CalendarScreen>
       '${(minutes ~/ 60).toString().padLeft(2, '0')}:${(minutes % 60).toString().padLeft(2, '0')}';
 
   void _showDay(DateTime date) {
-    final tasks = _data.tasks
-        .where((task) => dateKey(task.date) == dateKey(date))
-        .toList();
     showDialog<void>(
       context: context,
       builder: (context) => Directionality(
@@ -656,32 +687,38 @@ class _CalendarScreenState extends State<CalendarScreen>
           content: SizedBox(
             width: 460,
             height: 320,
-            child: ListView(
-              children: tasks
-                  .map(
-                    (task) => ListTile(
-                      leading: CircleAvatar(
-                        radius: 6,
-                        backgroundColor: taskColors[task.color],
-                      ),
-                      title: Text(
-                        task.title,
-                        style: TextStyle(
-                          decoration: task.completed
-                              ? TextDecoration.lineThrough
-                              : null,
+            child: StatefulBuilder(
+              builder: (context, update) => ListView(
+                children: entriesOn(_data, date)
+                    .map(
+                      (task) => CheckboxListTile(
+                        value: task.completed,
+                        onChanged: (_) {
+                          _toggle(task);
+                          update(() {});
+                        },
+                        secondary: Icon(plannerIcon(task.icon ?? 'task')),
+                        title: Text(
+                          task.title,
+                          style: TextStyle(
+                            decoration: task.completed
+                                ? TextDecoration.lineThrough
+                                : null,
+                          ),
                         ),
+                        subtitle: Text(
+                          [
+                            if (task.minutes != null) _timeLabel(task.minutes!),
+                            if (task.notes.isNotEmpty) task.notes,
+                            if (task.durationMinutes != null)
+                              'مدت تخمینی: ${task.durationMinutes} دقیقه',
+                          ].join('\n'),
+                        ),
+                        isThreeLine: false,
                       ),
-                      subtitle: Text(
-                        [
-                          if (task.minutes != null) _timeLabel(task.minutes!),
-                          if (task.notes.isNotEmpty) task.notes,
-                        ].join('\n'),
-                      ),
-                      isThreeLine: false,
-                    ),
-                  )
-                  .toList(),
+                    )
+                    .toList(),
+              ),
             ),
           ),
           actions: [

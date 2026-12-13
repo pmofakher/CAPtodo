@@ -22,6 +22,9 @@ English changelog entry. See `AGENTS.md` for the repository workflow.
 - `lib/`: shared Dart UI and application logic for all five platforms.
 - `lib/main.dart`: shared entry point.
 - `lib/app.dart`: application widget.
+- `lib/planner/`: shared medication/routine models, occurrence expansion, sidebar,
+  forms, tables, and application state.
+- `lib/reminders/`: reminder scheduling and the desktop delivery interface.
 - `pubspec.yaml`: shared package dependencies and asset declarations.
 
 Keep shared UI, models, storage logic, and services in `lib/`. Put native code
@@ -46,6 +49,50 @@ Calendar UI, models, and storage live in `lib/calendar/`. Data is local to this
 device; synchronization, editing/deleting tasks, and installers are not implemented.
 Generated application identifiers still use `com.example.captodo`; select
 production identifiers before publishing.
+
+## Medications and routines
+
+- The sidebar opens separate Calendar, Medications, and Routines sections.
+- Medication courses have a pill/occurrence count, a start date, one or more daily
+  times, and an interval in calendar days. Each occurrence represents one pill.
+  The finite schedule ends after the specified number of occurrences, including
+  a partial final day when needed. Merely reaching a scheduled time never consumes
+  stock: check off a specific dose to decrement inventory and advance the progress
+  bar. Undoing that check restores it. Missed doses are not automatically rescheduled.
+- Routines have their own table, chosen weekdays, start date, time, icon, estimated
+  duration, and per-date completion. They remain separate from ordinary tasks.
+- The calendar's three-dot menu switches between tasks (including medications) and
+  tasks plus routines. This preference persists and does not disable reminders.
+- Both sections support reminder toggles, pausing, and confirmed deletion.
+- Storage schema 2 retains schema 1 tasks and settings on load. Occurrences are
+  generated from definitions, avoiding duplicate stored calendar tasks.
+
+## Windows reminders and background operation
+
+The Windows runner uses the `captodo/desktop` method channel and native
+`Shell_NotifyIcon` notification-area notifications. It uses the system notification
+sound, respecting Windows quiet mode, notification settings, and system volume.
+The bottom bar includes a notification/sound test and explicit full exit.
+
+Once the tray is initialized, closing the window hides it while the Dart scheduler
+continues running. Click the tray icon or select **Open CAPtodo** to restore it;
+**Exit completely** flushes pending writes before exiting. Explorer restarts recreate
+the tray icon; if recovery fails, the window reopens and reports the failure.
+Windows single-instance protection prevents duplicate reminders and file writers.
+
+Reminder delivery checks wall-clock times once per second, groups simultaneous
+items, persists delivery receipts to avoid duplicate notifications after restarting,
+and retries transient failures. After sleep/resume, only reminders from the last
+five minutes are considered, avoiding a flood of stale notifications. Reminders
+do not run after full exit, while the computer is off, or before the app is opened
+after login; automatic startup is not configured. Background notifications on
+macOS, Linux, Android, and iOS are not implemented in this Windows-first release;
+those platforms explicitly report notification unavailability.
+
+The shared scheduling/UI/storage behavior is covered by automated tests using a
+fake delivery endpoint. Native tray behavior and actual sound still require a
+Windows build and manual verification. The local Visual Studio Build Tools install
+is currently incomplete, so native compilation has not been verified.
 
 ## Development
 
