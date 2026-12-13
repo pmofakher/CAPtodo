@@ -1,0 +1,698 @@
+import 'dart:async';
+
+import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
+import 'package:shamsi_date/shamsi_date.dart';
+
+import 'calendar_models.dart';
+import 'calendar_storage.dart';
+import 'task_dialog.dart';
+
+class CalendarScreen extends StatefulWidget {
+  const CalendarScreen({super.key, required this.storage, this.today});
+
+  final CalendarStorage storage;
+  final DateTime? today;
+
+  @override
+  State<CalendarScreen> createState() => _CalendarScreenState();
+}
+
+class _CalendarScreenState extends State<CalendarScreen>
+    with SingleTickerProviderStateMixin {
+  static const _center = 5200;
+  CalendarData _data = const CalendarData();
+  late final AnimationController _transition;
+  int _direction = 1;
+  late final DateTime _today = dateOnly(widget.today ?? DateTime.now());
+  late DateTime _anchor;
+  int _page = _center;
+  bool _loading = true;
+  bool _moving = false;
+  bool _wheelLocked = false;
+  String? _loadError;
+  String? _saveError;
+  Timer? _wheelTimer;
+
+  DateTime get _firstDate => shiftDays(_anchor, (_page - _center) * 7);
+
+  @override
+  void initState() {
+    super.initState();
+    _transition = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 420),
+    );
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _loadError = null;
+    });
+    try {
+      final result = await widget.storage.load();
+      if (!mounted) return;
+      setState(() {
+        _data = result;
+        _anchor = startOfWeek(_today, _data.firstWeekday);
+        _loading = false;
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _loadError =
+              'خواندن اطلاعات تقویم ممکن نشد. اطلاعات قبلی حفظ شده‌اند.';
+        });
+      }
+    }
+  }
+
+  Future<void> _persist() async {
+    try {
+      await widget.storage.save(_data);
+      if (mounted) setState(() => _saveError = null);
+    } catch (_) {
+      if (mounted) setState(() => _saveError = 'ذخیره نشد؛ دوباره تلاش کنید.');
+    }
+  }
+
+  @override
+  void dispose() {
+    _wheelTimer?.cancel();
+    _transition.dispose();
+    super.dispose();
+  }
+
+  Future<void> _move(int delta) async {
+    if (_moving || _loading) return;
+    final target = (_page + delta).clamp(0, _center * 2);
+    if (target == _page) return;
+    if (delta.abs() > 1) {
+      setState(() => _page = target);
+      return;
+    }
+    setState(() {
+      _moving = true;
+      _direction = delta.sign;
+    });
+    try {
+      await _transition.forward(from: 0).orCancel;
+      if (!mounted) return;
+      setState(() {
+        _page = target;
+        _moving = false;
+        _transition.reset();
+      });
+    } on TickerCanceled {
+      /* Screen was disposed during navigation. */
+    }
+  }
+
+  void _onSignal(PointerSignalEvent event) {
+    if (event is! PointerScrollEvent || event.scrollDelta.dy == 0) return;
+    GestureBinding.instance.pointerSignalResolver.register(event, (_) {
+      // One week per wheel gesture, including high-frequency trackpad packets.
+      final locked = _wheelLocked;
+      _wheelLocked = true;
+      _wheelTimer?.cancel();
+      _wheelTimer = Timer(
+        const Duration(milliseconds: 180),
+        () => _wheelLocked = false,
+      );
+      if (!locked) _move(event.scrollDelta.dy > 0 ? 1 : -1);
+    });
+  }
+
+  void _reconfigure(CalendarData data) {
+    final current = _firstDate;
+    setState(() {
+      _data = data;
+      _anchor = startOfWeek(current, data.firstWeekday);
+      _page = _center;
+    });
+    _persist();
+  }
+
+  Future<void> _addTask(DateTime date) async {
+    final task = await showDialog<CalendarTask>(
+      context: context,
+      builder: (_) => TaskDialog(date: date, jalali: _data.jalali),
+    );
+    if (task == null || !mounted) return;
+    setState(
+      () => _data = CalendarData(
+        tasks: [..._data.tasks, task],
+        firstWeekday: _data.firstWeekday,
+        jalali: _data.jalali,
+        visibleWeeks: _data.visibleWeeks,
+      ),
+    );
+    await _persist();
+  }
+
+  void _toggle(CalendarTask task) {
+    setState(
+      () => _data = CalendarData(
+        tasks: _data.tasks
+            .map((item) => item.id == task.id ? item.toggle() : item)
+            .toList(),
+        firstWeekday: _data.firstWeekday,
+        jalali: _data.jalali,
+        visibleWeeks: _data.visibleWeeks,
+      ),
+    );
+    _persist();
+  }
+
+  Future<void> _settings() async {
+    var firstWeekday = _data.firstWeekday;
+    var jalali = _data.jalali;
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, update) => Directionality(
+          textDirection: TextDirection.rtl,
+          child: AlertDialog(
+            title: const Text('تنظیمات تقویم'),
+            content: SizedBox(
+              width: 340,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  DropdownButtonFormField<bool>(
+                    initialValue: jalali,
+                    decoration: const InputDecoration(labelText: 'تقویم اصلی'),
+                    items: const [
+                      DropdownMenuItem(value: true, child: Text('شمسی')),
+                      DropdownMenuItem(value: false, child: Text('میلادی')),
+                    ],
+                    onChanged: (value) => update(() => jalali = value!),
+                  ),
+                  const SizedBox(height: 20),
+                  DropdownButtonFormField<int>(
+                    key: const Key('first-weekday'),
+                    initialValue: firstWeekday,
+                    decoration: const InputDecoration(
+                      labelText: 'روز اول هفته',
+                    ),
+                    items: [6, 7, 1, 2, 3, 4, 5]
+                        .map(
+                          (day) => DropdownMenuItem(
+                            value: day,
+                            child: Text(weekdayNames[day]!),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (value) => update(() => firstWeekday = value!),
+                  ),
+                  const SizedBox(height: 16),
+                  const Text(
+                    'تاریخ دوم همیشه کنار تاریخ اصلی نمایش داده می‌شود.',
+                    style: TextStyle(fontSize: 12, color: Color(0xFF777D91)),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('انصراف'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('ذخیره تنظیمات'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (result == true && mounted) {
+      _reconfigure(
+        CalendarData(
+          tasks: _data.tasks,
+          firstWeekday: firstWeekday,
+          jalali: jalali,
+          visibleWeeks: _data.visibleWeeks,
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_loading) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+    if (_loadError != null) {
+      return Scaffold(
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(_loadError!),
+              const SizedBox(height: 16),
+              FilledButton(onPressed: _load, child: const Text('تلاش دوباره')),
+            ],
+          ),
+        ),
+      );
+    }
+    return Scaffold(
+      backgroundColor: const Color(0xFFF8F9FD),
+      body: SafeArea(
+        child: Column(
+          children: [
+            _toolbar(),
+            if (_saveError != null)
+              MaterialBanner(
+                content: Text(_saveError!),
+                actions: [
+                  TextButton(
+                    onPressed: _persist,
+                    child: const Text('ذخیره مجدد'),
+                  ),
+                ],
+              ),
+            SizedBox(
+              height: 34,
+              child: Row(
+                children: List.generate(7, (index) {
+                  final weekday = (_data.firstWeekday - 1 + index) % 7 + 1;
+                  return Expanded(
+                    child: Center(
+                      child: Text(
+                        weekdayNames[weekday]!,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: Color(0xFF7F8496),
+                        ),
+                      ),
+                    ),
+                  );
+                }),
+              ),
+            ),
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, constraints) => Listener(
+                  key: const Key('calendar-grid'),
+                  onPointerSignal: _onSignal,
+                  child: GestureDetector(
+                    onVerticalDragEnd: (details) {
+                      final velocity = details.primaryVelocity ?? 0;
+                      if (velocity.abs() > 80) _move(velocity < 0 ? 1 : -1);
+                    },
+                    child: ClipRect(
+                      child: AnimatedBuilder(
+                        animation: _transition,
+                        builder: (context, _) {
+                          final weekHeight =
+                              constraints.maxHeight / _data.visibleWeeks;
+                          final offset =
+                              Curves.easeInOutCubic.transform(
+                                _transition.value,
+                              ) *
+                              _direction;
+                          return Stack(
+                            clipBehavior: Clip.hardEdge,
+                            children: [
+                              for (
+                                var week = -1;
+                                week <= _data.visibleWeeks;
+                                week++
+                              )
+                                Positioned(
+                                  key: ValueKey(
+                                    dateKey(shiftDays(_firstDate, week * 7)),
+                                  ),
+                                  top: (week - offset) * weekHeight,
+                                  left: 0,
+                                  right: 0,
+                                  height: weekHeight,
+                                  child: Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: List.generate(
+                                      7,
+                                      (day) => Expanded(
+                                        child: _dayCell(
+                                          shiftDays(_firstDate, week * 7 + day),
+                                          weekHeight,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _toolbar() => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+    child: LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxWidth < 760;
+        final heading = Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.calendar_view_month_rounded, size: 23),
+            const SizedBox(width: 12),
+            Flexible(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    monthLabel(_firstDate, _data.jalali),
+                    style: const TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  Text(
+                    monthLabel(_firstDate, !_data.jalali),
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: Color(0xFF858A9D),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        );
+        final controls = Wrap(
+          spacing: 6,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            IconButton.outlined(
+              tooltip: 'تسک جدید',
+              onPressed: () => _addTask(_today),
+              icon: const Icon(Icons.add, size: 20),
+            ),
+            DropdownButtonHideUnderline(
+              child: DropdownButton<int>(
+                value: _data.visibleWeeks,
+                borderRadius: BorderRadius.circular(12),
+                items: [1, 2, 3, 4]
+                    .map(
+                      (count) => DropdownMenuItem(
+                        value: count,
+                        child: Text(
+                          '$count هفته',
+                          style: const TextStyle(fontSize: 13),
+                        ),
+                      ),
+                    )
+                    .toList(),
+                onChanged: _moving
+                    ? null
+                    : (value) => _reconfigure(
+                        CalendarData(
+                          tasks: _data.tasks,
+                          firstWeekday: _data.firstWeekday,
+                          jalali: _data.jalali,
+                          visibleWeeks: value!,
+                        ),
+                      ),
+              ),
+            ),
+            IconButton(
+              tooltip: 'هفته قبل',
+              onPressed: () => _move(-1),
+              icon: const Icon(Icons.chevron_left, size: 20),
+            ),
+            OutlinedButton(
+              onPressed: () {
+                final target = startOfWeek(_today, _data.firstWeekday);
+                final difference =
+                    DateTime.utc(target.year, target.month, target.day)
+                        .difference(
+                          DateTime.utc(
+                            _firstDate.year,
+                            _firstDate.month,
+                            _firstDate.day,
+                          ),
+                        )
+                        .inDays;
+                _move(difference ~/ 7);
+              },
+              child: const Text('امروز'),
+            ),
+            IconButton(
+              tooltip: 'هفته بعد',
+              onPressed: () => _move(1),
+              icon: const Icon(Icons.chevron_right, size: 20),
+            ),
+            IconButton(
+              tooltip: 'تنظیمات تقویم',
+              onPressed: _moving ? null : _settings,
+              icon: const Icon(Icons.tune_rounded, size: 20),
+            ),
+          ],
+        );
+        return compact
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [heading, const SizedBox(height: 10), controls],
+              )
+            : Row(
+                children: [
+                  Expanded(child: heading),
+                  controls,
+                ],
+              );
+      },
+    ),
+  );
+
+  Widget _dayCell(DateTime date, double height) {
+    final today = dateKey(date) == dateKey(_today);
+    final tasks =
+        _data.tasks
+            .where((task) => dateKey(task.date) == dateKey(date))
+            .toList()
+          ..sort((a, b) => (a.minutes ?? -1).compareTo(b.minutes ?? -1));
+    final capacity = ((height - 46) / 25).floor().clamp(0, 100);
+    final overflow = tasks.length > capacity;
+    final shown = tasks.take(
+      overflow ? (capacity - 1).clamp(0, 100) : capacity,
+    );
+    final primary = _data.jalali ? Jalali.fromDateTime(date).day : date.day;
+    final secondary = _data.jalali
+        ? '${date.month}/${date.day}'
+        : '${Jalali.fromDateTime(date).month}/${Jalali.fromDateTime(date).day}';
+    return Material(
+      color: today
+          ? const Color(0xFFEEF1FF)
+          : date.weekday == DateTime.friday
+          ? const Color(0xFFF2F4FA)
+          : const Color(0xFFF8F9FD),
+      child: InkWell(
+        key: ValueKey('day-${dateKey(date)}'),
+        onTap: () => _addTask(date),
+        child: Container(
+          decoration: const BoxDecoration(
+            border: Border(
+              top: BorderSide(color: Color(0xFFE7EAF2)),
+              right: BorderSide(color: Color(0xFFE7EAF2)),
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(6, 6, 6, 7),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 26,
+                      height: 26,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: today
+                            ? const Color(0xFF526DFF)
+                            : Colors.transparent,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Text(
+                        '$primary',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: today ? FontWeight.w700 : FontWeight.w500,
+                          color: today ? Colors.white : const Color(0xFF34394B),
+                        ),
+                      ),
+                    ),
+                    const Spacer(),
+                    Flexible(
+                      child: Text(
+                        secondary,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 10,
+                          color: Color(0xFF979CAE),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              ...shown.map((task) => _taskChip(task)),
+              if (overflow)
+                SizedBox(
+                  height: 24,
+                  child: TextButton(
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                    ),
+                    onPressed: () => _showDay(date),
+                    child: Text(
+                      '+${tasks.length - shown.length} بیشتر',
+                      style: const TextStyle(fontSize: 11),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _taskChip(CalendarTask task) => Padding(
+    padding: const EdgeInsets.fromLTRB(4, 0, 4, 3),
+    child: Opacity(
+      opacity: task.completed ? 0.45 : 1,
+      child: Material(
+        color: taskColors[task.color],
+        borderRadius: BorderRadius.circular(4),
+        child: InkWell(
+          onTap: () => _showDay(task.date),
+          borderRadius: BorderRadius.circular(4),
+          child: SizedBox(
+            height: 22,
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 24,
+                  child: Checkbox(
+                    value: task.completed,
+                    onChanged: (_) => _toggle(task),
+                    visualDensity: VisualDensity.compact,
+                    side: const BorderSide(color: Color(0xFF767B89)),
+                  ),
+                ),
+                Expanded(
+                  child: Tooltip(
+                    message: task.title,
+                    child: Text(
+                      task.title,
+                      textDirection: TextDirection.rtl,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: const Color(0xFF3D4255),
+                        decoration: task.completed
+                            ? TextDecoration.lineThrough
+                            : null,
+                      ),
+                    ),
+                  ),
+                ),
+                if (task.minutes != null)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: Text(
+                      _timeLabel(task.minutes!),
+                      style: const TextStyle(
+                        fontSize: 10,
+                        color: Color(0xFF63697C),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+
+  String _timeLabel(int minutes) =>
+      '${(minutes ~/ 60).toString().padLeft(2, '0')}:${(minutes % 60).toString().padLeft(2, '0')}';
+
+  void _showDay(DateTime date) {
+    final tasks = _data.tasks
+        .where((task) => dateKey(task.date) == dateKey(date))
+        .toList();
+    showDialog<void>(
+      context: context,
+      builder: (context) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          title: Text(fullDateLabel(date, _data.jalali)),
+          content: SizedBox(
+            width: 460,
+            height: 320,
+            child: ListView(
+              children: tasks
+                  .map(
+                    (task) => ListTile(
+                      leading: CircleAvatar(
+                        radius: 6,
+                        backgroundColor: taskColors[task.color],
+                      ),
+                      title: Text(
+                        task.title,
+                        style: TextStyle(
+                          decoration: task.completed
+                              ? TextDecoration.lineThrough
+                              : null,
+                        ),
+                      ),
+                      subtitle: Text(
+                        [
+                          if (task.minutes != null) _timeLabel(task.minutes!),
+                          if (task.notes.isNotEmpty) task.notes,
+                        ].join('\n'),
+                      ),
+                      isThreeLine: false,
+                    ),
+                  )
+                  .toList(),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('بستن'),
+            ),
+            FilledButton(
+              onPressed: () {
+                Navigator.pop(context);
+                _addTask(date);
+              },
+              child: const Text('تسک جدید'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

@@ -1,5 +1,48 @@
 # CAPtodo — گزارش تغییرات / Changelog
 
+## 0.0.2+2 — 2026-12-13
+
+### تقویم و تسک‌ها / Calendar and tasks
+
+- فارسی: صفحه تقویم با چیدمان سه‌هفته‌ای مشابه تصویر مرجع اضافه شد. تعداد
+  هفته‌های نمایشی بین یک تا چهار قابل انتخاب است؛ اطلاعات تصویر کپی نشده‌اند.
+- English: Added a reference-inspired three-week calendar with one to four visible
+  weeks. Personal task contents from the reference were not copied.
+- فارسی: هر حرکت اسکرول، تقویم را با انیمیشن نرم ۴۲۰ میلی‌ثانیه‌ای یک هفته
+  جابه‌جا می‌کند. رویدادهای متوالی ترک‌پد در یک حرکت ادغام می‌شوند. حرکت لمسی،
+  دکمه هفته قبل و بعد و بازگشت به امروز هم اضافه شدند.
+- English: Added smooth 420 ms weekly scrolling, coalescing trackpad packets into
+  one weekly movement per gesture, vertical swipes, previous/next controls, and Today.
+- فارسی: نمایش هم‌زمان تاریخ شمسی و میلادی و انتخاب تقویم اصلی اضافه شد.
+  روز شروع هفته از تنظیمات قابل تغییر است و پیش‌فرض شنبه است.
+- English: Displayed Jalali and Gregorian dates together, with a selectable primary
+  calendar and configurable first weekday, defaulting to Saturday.
+- فارسی: کلیک روی روز، پنجره ساخت تسک با عنوان اجباری، یادداشت و ساعت اختیاری
+  و انتخاب رنگ باز می‌کند. تکمیل تسک و فهرست کامل روزهای شلوغ هم اضافه شدند.
+- English: Day clicks open task creation with a required title, optional notes and
+  time, and color selection. Added task completion and an overflow day list.
+
+### ذخیره و بررسی‌ها / Storage and validation
+
+- فارسی: ذخیره محلی تسک‌ها و تنظیمات در پوشه استاندارد داده‌های برنامه اضافه شد.
+  نوشتن‌ها به ترتیب انجام می‌شوند و فایل موقت جایگزین فایل قبلی می‌شود؛ خطای
+  خواندن مانع بازنویسی اطلاعات قبلی است و خطای ذخیره امکان تلاش مجدد دارد.
+- English: Added local JSON persistence in the application-support directory,
+  serialized writes with temporary-file replacement, non-destructive read-error
+  handling, and save-error retry.
+- فارسی: وابستگی‌های `shamsi_date` و `path_provider` و شش تست برای مرزهای تاریخ،
+  ذخیره و بازیابی، انیمیشن اسکرول، ساخت و تکمیل تسک، تنظیمات در عرض کم و خطای
+  ذخیره اضافه شدند. هر شش تست و تحلیل کد بدون خطا گذشتند.
+- English: Added `shamsi_date` and `path_provider`, with six passing tests covering
+  date boundaries, file persistence, animated weekly scrolling, task creation and
+  completion, settings at narrow widths, and save retries. Static analysis passed.
+- فارسی: پیش‌نمایش رابط با داده آزمایشی بررسی شد. ساخت اجرایی ویندوز هنوز
+  تأیید نشده است: دریافت ابزارهای Flutter تکمیل نشده و استفاده از پلاگین‌ها
+  به پشتیبانی symlink نیاز دارد. تنظیمات سیستم تغییر داده نشده‌اند.
+- English: Inspected a rendered preview using sample data. Native Windows builds
+  remain unverified: Flutter artifact downloads are incomplete and plugin builds
+  require symlink support. System settings were not changed.
+
 ## 0.0.1+1 — 2026-12-13
 
 - فارسی: نسخه اولیه در `pubspec.yaml` از مقدار پیش‌فرض Flutter به `0.0.1+1`

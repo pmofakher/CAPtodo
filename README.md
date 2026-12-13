@@ -29,9 +29,23 @@ and platform configuration in the corresponding platform folder. All platform
 folders use the shared Dart application; do not copy it between them. Prefer
 plugins supporting all target platforms.
 
-The current UI is a placeholder displaying the application name. Task management
-and storage have not been implemented. Generated application identifiers use
-`com.example.captodo`; select production identifiers before publishing.
+## Calendar
+
+- Three-week calendar by default, with a choice of one to four visible weeks.
+- Smooth 420 ms movement by one week per wheel gesture, plus vertical swipes,
+  previous/next buttons, and a Today button.
+- Jalali and Gregorian dates shown together; choose the primary calendar in settings.
+- Configurable first weekday, defaulting to Saturday.
+- Click a day to create a task with title, optional notes/time, and a color.
+- Check tasks off in the grid. Overflow opens the full day's task list.
+- Tasks and settings persist in `CAPtodo/calendar.json` under the operating system's
+  application-support directory. Writes are serialized and use a temporary file
+  before replacement. Read errors preserve existing data; failed writes offer retry.
+
+Calendar UI, models, and storage live in `lib/calendar/`. Data is local to this
+device; synchronization, editing/deleting tasks, and installers are not implemented.
+Generated application identifiers still use `com.example.captodo`; select
+production identifiers before publishing.
 
 ## Development
 
@@ -41,10 +55,15 @@ Run from this directory with Flutter on PATH:
 flutter pub get
 flutter run -d windows
 flutter analyze
+flutter test
 ```
 
 Build Windows with `flutter build windows`. Distribute the complete release
 bundle, including its DLLs and data directory.
+
+On Windows, Flutter plugins require symlink support (Developer Mode or an
+appropriately privileged development shell). The Windows SDK/engine artifacts
+must also finish downloading before a native build can be verified.
 
 Build Windows on Windows, Linux on Linux, and macOS/iOS on macOS with Xcode.
 Android needs the Android SDK. Platform scaffolds do not imply that each target
