@@ -123,7 +123,10 @@ is currently incomplete, so native compilation has not been verified.
 
 The left sidebar includes Google Drive sync, a plain-language shortcut guide,
 and the author's public advice. The advice card is square and shows up to five
-lines, with a next-message action. Public text comes from the same GitHub HTTPS
+lines. «پند روز» rotates in document order every day at 04:00 Tehran time
+(UTC+03:30), with one daily message shared by the sidebar and full page. The
+128 bundled entries come from CAP_Planning; the cycle repeats after the last
+entry. Refresh retains today's selected message. Public text comes from the same GitHub HTTPS
 feed for all users, is cached for offline use, and is separate from private user
 data. Author drafts require an author-mode build; publishing is controlled by
 GitHub repository permissions. See [publishing instructions](docs/PUBLISH_ADVICE.md).

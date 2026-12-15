@@ -87,7 +87,8 @@ class AdvicePage extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: Listenable.merge([controller, feed]),
     builder: (context, _) {
-      final values = authorMode ? controller.data.advice : feed.messages;
+      final today = feed.currentMessage;
+      final values = authorMode ? controller.data.advice : [?today];
       return Directionality(
         textDirection: TextDirection.rtl,
         child: Padding(
@@ -96,13 +97,11 @@ class AdvicePage extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const Text(
-                'نصیحت‌ها',
+                'پند روز',
                 style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 8),
-              const Text(
-                'نصیحت‌های نویسنده برای همه کاربران؛ هر بار یکی در سایدبار نمایش داده می‌شود.',
-              ),
+              const Text('هر روز یک پند؛ ساعت ۴ صبح به وقت تهران تازه می‌شود.'),
               const SizedBox(height: 16),
               Wrap(
                 spacing: 8,
@@ -136,7 +135,7 @@ class AdvicePage extends StatelessWidget {
               Expanded(
                 child: values.isEmpty
                     ? const Center(
-                        child: Text('هنوز نصیحتی برای نمایش وجود ندارد.'),
+                        child: Text('هنوز پندی برای نمایش وجود ندارد.'),
                       )
                     : ListView.builder(
                         itemCount: values.length,
@@ -152,13 +151,13 @@ class AdvicePage extends StatelessWidget {
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
                                         IconButton(
-                                          tooltip: 'ویرایش نصیحت',
+                                          tooltip: 'ویرایش پند',
                                           onPressed: () =>
                                               _edit(context, value),
                                           icon: const Icon(Icons.edit_outlined),
                                         ),
                                         IconButton(
-                                          tooltip: 'حذف نصیحت',
+                                          tooltip: 'حذف پند',
                                           icon: const Icon(
                                             Icons.delete_outline,
                                           ),
@@ -207,7 +206,7 @@ class _AdviceEditorState extends State<_AdviceEditor> {
   Widget build(BuildContext context) => Directionality(
     textDirection: TextDirection.rtl,
     child: AlertDialog(
-      title: Text(widget.original == null ? 'نصیحت تازه' : 'ویرایش نصیحت'),
+      title: Text(widget.original == null ? 'پند تازه' : 'ویرایش پند'),
       content: SizedBox(
         width: 440,
         child: TextField(
@@ -231,7 +230,7 @@ class _AdviceEditorState extends State<_AdviceEditor> {
               Navigator.pop(context, text.text.trim());
             }
           },
-          child: const Text('ذخیره نصیحت'),
+          child: const Text('ذخیره پند'),
         ),
       ],
     ),
@@ -239,14 +238,8 @@ class _AdviceEditorState extends State<_AdviceEditor> {
 }
 
 class AdviceCard extends StatelessWidget {
-  const AdviceCard({
-    super.key,
-    required this.text,
-    required this.onNext,
-    required this.onOpen,
-  });
+  const AdviceCard({super.key, required this.text, required this.onOpen});
   final String? text;
-  final VoidCallback onNext;
   final VoidCallback onOpen;
   @override
   Widget build(BuildContext context) => AspectRatio(
@@ -269,7 +262,7 @@ class AdviceCard extends StatelessWidget {
               child: Align(
                 alignment: Alignment.centerRight,
                 child: Text(
-                  text ?? 'نصیحت‌های نویسنده؛ هر بار یکی اینجا همراهت است.',
+                  text ?? 'پند امروز اینجا همراهت است.',
                   textDirection: TextDirection.rtl,
                   maxLines: 5,
                   overflow: TextOverflow.ellipsis,
@@ -282,14 +275,11 @@ class AdviceCard extends StatelessWidget {
               children: [
                 InkWell(
                   onTap: onOpen,
-                  child: const Text('نصیحت‌ها', style: TextStyle(fontSize: 11)),
+                  child: const Text('پند روز', style: TextStyle(fontSize: 11)),
                 ),
-                InkWell(
-                  onTap: onNext,
-                  child: const Tooltip(
-                    message: 'نصیحت بعدی',
-                    child: Icon(Icons.refresh_rounded, size: 18),
-                  ),
+                const Tooltip(
+                  message: 'هر روز ساعت ۴ صبح به وقت تهران',
+                  child: Icon(Icons.schedule_rounded, size: 18),
                 ),
               ],
             ),

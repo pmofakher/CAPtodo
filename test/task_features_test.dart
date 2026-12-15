@@ -253,16 +253,17 @@ void main() {
   );
 
   testWidgets(
-    'author drafts are editable but normal users see only published advice',
+    'author drafts stay private and normal users see only today\'s published entry',
     (tester) async {
       await size(tester);
       final planner = PlannerController(TestStorage());
       await planner.load();
       final feed = PublicAdvice(
         cache: false,
+        clock: () => DateTime.utc(2026, 12, 15, 1),
         client: MockClient(
           (_) async => http.Response(
-            '{"version":1,"messages":["Published author text"]}',
+            '{"version":1,"messages":["Published author text","Tomorrow text"]}',
             200,
           ),
         ),
@@ -281,7 +282,7 @@ void main() {
         find.byKey(const Key('advice-text')),
         'Private author draft',
       );
-      await tester.tap(find.text('ذخیره نصیحت'));
+      await tester.tap(find.text('ذخیره پند'));
       await tester.pumpAndSettle();
       expect(planner.data.advice.single, 'Private author draft');
       await tester.tap(find.text('خروجی برای انتشار'));
@@ -298,6 +299,7 @@ void main() {
       );
       expect(find.text('Published author text'), findsOneWidget);
       expect(find.text('Private author draft'), findsNothing);
+      expect(find.text('Tomorrow text'), findsNothing);
       expect(find.text('افزودن پیش‌نویس'), findsNothing);
       await tester.pumpWidget(const SizedBox());
       feed.dispose();

@@ -1,5 +1,25 @@
 # CAPtodo — گزارش تغییرات / Changelog
 
+## 0.0.7+7 — 2026-12-15
+
+- فارسی: ۱۲۸ پند از CAP_Planning با حفظ متن و ترتیب به فهرست عمومی اضافه شد.
+  نام بخش به «پند روز» تغییر کرد؛ سایدبار و صفحه کامل، هر روز یک پند یکسان دارند.
+  تعویض به ترتیب فهرست ساعت ۴ صبح تهران است؛ انتخاب تصادفی و دکمه بعدی حذف شدند.
+  تایمر و بررسی هنگام بازگشت برنامه، تعویض روز را اعمال می‌کنند. دریافت مجدد
+  متن‌ها، پند امروز در برنامه باز را عوض نمی‌کند؛ انتخاب آفلاین نیز فعال است.
+- English: Published 128 author entries from CAP_Planning in document order.
+  Renamed the section to «پند روز» and display the same daily entry in the sidebar
+  and full page. Replaced random/manual rotation with a 04:00 Tehran schedule,
+  automatic boundary timer, resume checks, and offline selection. Refresh retains
+  the running app's selected daily message. Documented the publication schedule.
+- فارسی: بررسی Flutter بدون خطا و هر ۴۹ تست موفق؛ مرز دقیق ساعت ۴ صبح، گردش
+  فهرست، ثبات پس از اجرای مجدد و دریافت مجدد، تایمر و نمایش تنها پند روز بررسی شد.
+  تطبیق هر ۱۲۸ متن با سند اصلی تأیید شد. ساخت اجرایی ویندوز همچنان به نصب ATL نیاز دارد.
+- English: Flutter analysis reports no issues; all 49 tests pass, including the
+  04:00 boundary, ordered wraparound, restart/refresh stability, automatic timer,
+  and daily-only presentation. Verified all 128 entries against the source DOCX.
+  Native Windows executable build remains blocked by missing Visual Studio ATL.
+
 ## 0.0.6+6 — 2026-12-15
 
 ### تسک و رابط / Tasks and interface

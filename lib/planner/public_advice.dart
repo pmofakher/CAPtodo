@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -20,8 +21,42 @@ List<String> decodePublicAdvice(String source) {
 }
 
 class PublicAdvice extends ChangeNotifier {
-  PublicAdvice({http.Client? client, this.cache = true})
-    : _client = client ?? http.Client();
+  PublicAdvice({
+    http.Client? client,
+    this.cache = true,
+    DateTime Function()? clock,
+  }) : _client = client ?? http.Client(),
+       _clock = clock ?? DateTime.now;
+  final DateTime Function() _clock;
+  Timer? _dailyTimer;
+  DateTime? _selectedDay;
+  String? _currentMessage;
+  String? get currentMessage => _currentMessage;
+
+  // Tehran civil time is UTC+03:30. Rotation starts on 2026-12-15 at 04:00.
+  // Use UTC arithmetic so the device's timezone and DST cannot shift the day.
+  static const _tehranOffset = Duration(hours: 3, minutes: 30);
+  void updateDailyMessage() {
+    if (_disposed) return;
+    final now = _clock().toUtc();
+    final shifted = now.add(_tehranOffset).subtract(const Duration(hours: 4));
+    final day = DateTime.utc(shifted.year, shifted.month, shifted.day);
+    final old = _currentMessage;
+    if (_selectedDay != day || _currentMessage == null) {
+      _selectedDay = day;
+      final index = day.difference(DateTime.utc(2026, 12, 15)).inDays;
+      _currentMessage = messages.isEmpty
+          ? null
+          : messages[index % messages.length];
+    }
+    _dailyTimer?.cancel();
+    final next = day
+        .add(const Duration(days: 1, hours: 4))
+        .subtract(_tehranOffset);
+    _dailyTimer = Timer(next.difference(now), updateDailyMessage);
+    if (old != _currentMessage) _changed();
+  }
+
   final http.Client _client;
   final bool cache;
   static const feedUrl = String.fromEnvironment(
@@ -61,6 +96,7 @@ class PublicAdvice extends ChangeNotifier {
         /* Bundled content remains available. */
       }
     }
+    updateDailyMessage();
     _changed();
     await refresh();
   }
@@ -84,6 +120,7 @@ class PublicAdvice extends ChangeNotifier {
       final result = decodePublicAdvice(source);
       if (_disposed) return;
       messages = result;
+      updateDailyMessage();
       if (cache) {
         final file = await _cacheFile();
         final temporary = File('${file.path}.tmp');
@@ -102,6 +139,7 @@ class PublicAdvice extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _dailyTimer?.cancel();
     _client.close();
     super.dispose();
   }

@@ -363,15 +363,16 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
       final store = TestStorage();
+      final feed = PublicAdvice(
+        cache: false,
+        client: MockClient(
+          (_) async => http.Response('{"version":1,"messages":[]}', 200),
+        ),
+      );
       await tester.pumpWidget(
         MaterialApp(
           home: PlannerShell(
-            publicAdvice: PublicAdvice(
-              cache: false,
-              client: MockClient(
-                (_) async => http.Response('{"version":1,"messages":[]}', 200),
-              ),
-            ),
+            publicAdvice: feed,
             storage: store,
             delivery: TestDelivery(),
             today: start,
@@ -415,6 +416,7 @@ void main() {
       expect(find.byType(DataTable), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
+      feed.dispose();
     },
   );
 }

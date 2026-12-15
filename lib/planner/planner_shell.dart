@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:flutter/material.dart';
 
 import '../calendar/calendar_screen.dart';
@@ -33,7 +31,8 @@ class PlannerShell extends StatefulWidget {
   State<PlannerShell> createState() => _PlannerShellState();
 }
 
-class _PlannerShellState extends State<PlannerShell> {
+class _PlannerShellState extends State<PlannerShell>
+    with WidgetsBindingObserver {
   late final _controller = PlannerController(
     widget.storage ?? FileCalendarStorage(),
   );
@@ -42,7 +41,6 @@ class _PlannerShellState extends State<PlannerShell> {
   late final _drive = GoogleDriveStore();
   late final _sync = SyncController(_controller, _drive);
   late final _publicAdvice = widget.publicAdvice ?? PublicAdvice();
-  int _adviceIndex = 0;
   bool _loading = true;
   bool _exiting = false;
   String? _error;
@@ -51,6 +49,7 @@ class _PlannerShellState extends State<PlannerShell> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     if (_delivery case final DesktopBridge bridge) {
       bridge.onExitRequested = _exit;
       bridge.onTrayUnavailable = _reminders.unavailable;
@@ -69,7 +68,6 @@ class _PlannerShellState extends State<PlannerShell> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _adviceIndex = Random().nextInt(100000);
       });
       await _reminders.start();
     } catch (_) {
@@ -120,7 +118,13 @@ class _PlannerShellState extends State<PlannerShell> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _publicAdvice.updateDailyMessage();
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _reminders.dispose();
     _sync.dispose();
     if (widget.publicAdvice == null) _publicAdvice.dispose();
@@ -139,10 +143,7 @@ class _PlannerShellState extends State<PlannerShell> {
       Icons.keyboard_rounded,
       '\u0645\u06cc\u0627\u0646\u200c\u0628\u0631\u0647\u0627',
     ),
-    (
-      Icons.format_quote_rounded,
-      '\u0646\u0635\u06cc\u062d\u062a\u200c\u0647\u0627',
-    ),
+    (Icons.format_quote_rounded, 'پند روز'),
   ];
 
   void _moreSections() {
@@ -168,7 +169,6 @@ class _PlannerShellState extends State<PlannerShell> {
   }
 
   Widget _sidebar() {
-    final advice = _publicAdvice.messages;
     return SizedBox(
       width: 220,
       child: Material(
@@ -214,10 +214,7 @@ class _PlannerShellState extends State<PlannerShell> {
               ),
             const SizedBox(height: 20),
             AdviceCard(
-              text: advice.isEmpty
-                  ? null
-                  : advice[_adviceIndex % advice.length],
-              onNext: () => setState(() => _adviceIndex++),
+              text: _publicAdvice.currentMessage,
               onOpen: () => setState(() => _section = 5),
             ),
           ],

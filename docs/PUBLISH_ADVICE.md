@@ -1,4 +1,4 @@
-# انتشار نصیحت‌ها برای همه کاربران / Publishing author advice
+# انتشار پند روز برای همه کاربران / Publishing author advice
 
 همه کاربران متن‌های منتشرشده شما را از `assets/public_advice.json` می‌خوانند.
 برنامه در شروع، نسخه تازه را از GitHub دریافت و برای استفاده آفلاین ذخیره می‌کند؛
@@ -18,7 +18,7 @@ to bundled content. The public feed is independent of private Google Drive sync.
    & 'C:\src\flutter\bin\flutter.bat' run -d windows --dart-define=ENABLE_ADVICE_EDITOR=true
    ```
 
-2. در «نصیحت‌ها»، پیش‌نویس بنویسید یا ویرایش کنید. تا قبل از انتشار، این‌ها
+2. در «پند روز»، پیش‌نویس بنویسید یا ویرایش کنید. تا قبل از انتشار، این‌ها
    فقط پیش‌نویس‌های شما هستند و عمومی نمایش داده نمی‌شوند.
 3. «خروجی برای انتشار» را بزنید، JSON را کپی کنید و با دکمه بازکردن فایل انتشار،
    محتوای فایل عمومی را به‌روز کنید. انتشار به حسابی با دسترسی ویرایش ریپازیتوری
@@ -45,7 +45,28 @@ must use HTTPS. The default feed is public, so publish only intended public text
 }
 ```
 
-هر متن حداکثر ۶۰۰ نویسه و فایل حداکثر ۱۰۰۰ متن دارد. کارت مربعی سایدبار تا
-پنج خط نمایش می‌دهد؛ متن طولانی در صفحه نصیحت‌ها کامل دیده می‌شود. در شروع یک
-متن انتخاب می‌شود و دکمه بعدی، متن دیگری را نمایش می‌دهد. فایل اولیه عمداً خالی
-است تا فقط نوشته‌های خود شما منتشر شوند.
+هر متن حداکثر ۶۰۰ نویسه و فایل حداکثر ۱۰۰۰ متن دارد. ۱۲۸ پند فایل
+`CAP_Planning.docx` با حفظ ترتیب و متن، بدون علامت گلوله، وارد فایل عمومی شده‌اند.
+کارت مربعی سایدبار تا پنج خط و صفحه «پند روز» همان پند را کامل نمایش می‌دهد.
+
+## پند روز / Daily rotation
+
+هر روز ساعت ۴ صبح به وقت تهران (UTC+03:30) پند بعدی، به ترتیب فایل، نمایش
+داده می‌شود و تا ۴ صبح فردا ثابت می‌ماند. مبدأ گردش، ۱۵ دسامبر ۲۰۲۶ ساعت ۴
+صبح برای اولین متن است؛ پس از آخرین متن، چرخه از اول شروع می‌شود. انتخاب تصادفی
+و دکمه بعدی حذف شده‌اند. تغییر ساعت منطقه دستگاه تأثیری بر برنامه ندارد.
+تایمر، نمایش را در برنامه باز به‌روز می‌کند؛ هنگام بازگشت برنامه از پس‌زمینه
+هم روز دوباره بررسی می‌شود. آفلاین نیز انتخاب از متن‌های ذخیره‌شده انجام می‌شود.
+دریافت متن‌های تازه، پند انتخاب‌شده امروز در برنامه باز را تغییر نمی‌دهد.
+برای حفظ ترتیب گردش، متن‌های جدید را به انتهای فهرست اضافه کنید.
+
+One message is selected in feed order per Tehran civil day, from 04:00 to 04:00
+(UTC+03:30), independently of the device timezone. The first entry is anchored to
+2026-12-15 at 04:00; the list wraps after its final entry. Both surfaces display
+the same message, and the full page exposes its complete text. There is no random
+selection or Next button. A boundary timer and resume check update running apps;
+offline operation uses cached/bundled messages. Refresh keeps the running app's
+current daily selection. Restarting with the same feed selects the same entry.
+Append new entries to preserve publication order. Changing the feed length or
+order can change the selection on subsequent launches; keep published entries
+stable when coordinating updates across devices.
