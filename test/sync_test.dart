@@ -75,6 +75,40 @@ class FakeDrive extends CloudDrive {
 }
 
 void main() {
+  test(
+    'first sync asks before replacing local-only appearance choices',
+    () async {
+      for (final chosen in [
+        const CalendarData(themeIndex: 3),
+        const CalendarData(darkMode: true),
+      ]) {
+        final drive = FakeDrive();
+        await drive.upload(const CloudSnapshot(CalendarData()), []);
+        final store = BackupTestStorage(chosen);
+        final planner = PlannerController(store);
+        await planner.load();
+        final sync = SyncController(
+          planner,
+          drive,
+          preferences: MemorySyncPreferences(),
+        );
+        var prompts = 0;
+        await sync.synchronize(
+          resolve: (_) async {
+            prompts++;
+            return null;
+          },
+        );
+        expect(prompts, 1);
+        expect(store.data.themeIndex, chosen.themeIndex);
+        expect(store.data.darkMode, chosen.darkMode);
+        expect(store.backups, isEmpty);
+        sync.dispose();
+        planner.dispose();
+      }
+    },
+  );
+
   CalendarData data(String title) => CalendarData(
     tasks: [
       CalendarTask(

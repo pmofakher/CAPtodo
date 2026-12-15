@@ -1,3 +1,6 @@
+import '../appearance/app_theme.dart';
+import '../appearance/appearance_page.dart';
+
 import 'package:flutter/material.dart';
 
 import '../calendar/calendar_screen.dart';
@@ -90,21 +93,29 @@ class _PlannerShellState extends State<PlannerShell>
       if (!mounted) return;
       final discard = await showDialog<bool>(
         context: context,
-        builder: (context) => Directionality(
-          textDirection: TextDirection.rtl,
-          child: AlertDialog(
-            title: const Text('تغییرات ذخیره نشده‌اند'),
-            content: const Text('با خروج، تغییرات ذخیره‌نشده از دست می‌روند.'),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text('بازگشت'),
+        builder: (context) => Theme(
+          data: capTheme(
+            _controller.data.themeIndex,
+            _controller.data.darkMode,
+          ),
+          child: Directionality(
+            textDirection: TextDirection.rtl,
+            child: AlertDialog(
+              title: const Text('تغییرات ذخیره نشده‌اند'),
+              content: const Text(
+                'با خروج، تغییرات ذخیره‌نشده از دست می‌روند.',
               ),
-              TextButton(
-                onPressed: () => Navigator.pop(context, true),
-                child: const Text('خروج بدون ذخیره'),
-              ),
-            ],
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('بازگشت'),
+                ),
+                TextButton(
+                  onPressed: () => Navigator.pop(context, true),
+                  child: const Text('خروج بدون ذخیره'),
+                ),
+              ],
+            ),
           ),
         ),
       );
@@ -144,9 +155,10 @@ class _PlannerShellState extends State<PlannerShell>
       '\u0645\u06cc\u0627\u0646\u200c\u0628\u0631\u0647\u0627',
     ),
     (Icons.format_quote_rounded, 'پند روز'),
+    (Icons.palette_outlined, 'رنگ و ظاهر'),
   ];
 
-  void _moreSections() {
+  void _moreSections(BuildContext context) {
     showModalBottomSheet<void>(
       context: context,
       builder: (context) => SafeArea(
@@ -155,8 +167,16 @@ class _PlannerShellState extends State<PlannerShell>
           children: [
             for (var i = 3; i < _sections.length; i++)
               ListTile(
-                leading: Icon(_sections[i].$1),
-                title: Text(_sections[i].$2),
+                leading: Icon(
+                  _sections[i].$1,
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
+                title: Text(
+                  _sections[i].$2,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurface,
+                  ),
+                ),
                 onTap: () {
                   Navigator.pop(context);
                   setState(() => _section = i);
@@ -168,11 +188,11 @@ class _PlannerShellState extends State<PlannerShell>
     );
   }
 
-  Widget _sidebar() {
+  Widget _sidebar(BuildContext context) {
     return SizedBox(
       width: 220,
       child: Material(
-        color: const Color(0xFFEEF1F9),
+        color: Theme.of(context).colorScheme.tertiary,
         child: ListView(
           padding: const EdgeInsets.all(12),
           children: [
@@ -181,17 +201,18 @@ class _PlannerShellState extends State<PlannerShell>
               child: Row(
                 children: [
                   Image.asset(
-                    'logos/Golden Feather Mountain Emblem.png',
+                    'logos/cap-todo-emblem.png',
                     width: 44,
                     height: 44,
                   ),
                   const SizedBox(width: 12),
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       'CAP ToDo',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
+                        color: Theme.of(context).colorScheme.onTertiary,
                         fontWeight: FontWeight.w800,
                         fontSize: 20,
                       ),
@@ -203,10 +224,19 @@ class _PlannerShellState extends State<PlannerShell>
             for (var i = 0; i < _sections.length; i++)
               ListTile(
                 key: ValueKey('nav-$i'),
-                leading: Icon(_sections[i].$1),
-                title: Text(_sections[i].$2),
+                leading: Icon(
+                  _sections[i].$1,
+                  color: Theme.of(context).colorScheme.onTertiary,
+                ),
+                title: Text(
+                  _sections[i].$2,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onTertiary,
+                  ),
+                ),
                 selected: _section == i,
-                selectedTileColor: const Color(0xFFDCE3FA),
+                selectedTileColor: Theme.of(context).colorScheme.onTertiary
+                    .withValues(alpha: .16),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
@@ -248,150 +278,158 @@ class _PlannerShellState extends State<PlannerShell>
         _sync,
         _publicAdvice,
       ]),
-      builder: (context, _) => Scaffold(
-        backgroundColor: const Color(0xFFF8F9FD),
-        body: SafeArea(
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final narrow = constraints.maxWidth < 700;
-              final content = Expanded(
-                child: Column(
-                  children: [
-                    if (_controller.saveError != null)
-                      MaterialBanner(
-                        content: Text(_controller.saveError!),
-                        actions: [
-                          TextButton(
-                            onPressed: () =>
-                                _controller.update(_controller.data),
-                            child: const Text('ذخیره مجدد'),
-                          ),
-                        ],
-                      ),
-                    if (_reminders.error != null)
-                      MaterialBanner(
-                        content: Text(_reminders.error!),
-                        actions: [
-                          TextButton(
-                            onPressed: _reminders.start,
-                            child: const Text('تلاش مجدد'),
-                          ),
-                        ],
-                      ),
-                    Expanded(
-                      child: IndexedStack(
-                        index: _section,
-                        children: [
-                          CalendarScreen(
-                            storage: _controller,
-                            today: widget.today,
-                          ),
-                          SchedulePage(
-                            controller: _controller,
-                            medications: true,
-                            today: widget.today,
-                          ),
-                          SchedulePage(
-                            controller: _controller,
-                            medications: false,
-                            today: widget.today,
-                          ),
-                          SyncPage(controller: _sync),
-                          const ShortcutsPage(),
-                          AdvicePage(
-                            controller: _controller,
-                            feed: _publicAdvice,
-                          ),
-                        ],
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 4,
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            _reminders.ready
-                                ? Icons.notifications_active_outlined
-                                : Icons.notifications_off_outlined,
-                            size: 15,
-                            color: _reminders.ready
-                                ? const Color(0xFF5A8B72)
-                                : Colors.grey,
-                          ),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: Text(
-                              _reminders.ready
-                                  ? 'یادآوری فعال · بستن پنجره = ادامه کنار ساعت · خروج کامل = توقف یادآوری'
-                                  : 'یادآوری سیستم فعال نیست',
-                              style: const TextStyle(
-                                fontSize: 11,
-                                color: Color(0xFF727C92),
+      builder: (context, _) => Theme(
+        data: capTheme(_controller.data.themeIndex, _controller.data.darkMode),
+        child: Builder(
+          builder: (context) => Scaffold(
+            backgroundColor: Theme.of(context).colorScheme.surface,
+            body: SafeArea(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final narrow = constraints.maxWidth < 700;
+                  final content = Expanded(
+                    child: Column(
+                      children: [
+                        if (_controller.saveError != null)
+                          MaterialBanner(
+                            content: Text(_controller.saveError!),
+                            actions: [
+                              TextButton(
+                                onPressed: () =>
+                                    _controller.update(_controller.data),
+                                child: const Text('ذخیره مجدد'),
                               ),
-                            ),
+                            ],
                           ),
-                          IconButton(
-                            tooltip: 'آزمایش اعلان و صدا',
-                            onPressed: _reminders.test,
-                            icon: const Icon(
-                              Icons.notification_add_outlined,
-                              size: 19,
-                            ),
-                          ),
-                          if (_delivery.supported)
-                            IconButton(
-                              tooltip: 'خروج کامل',
-                              onPressed: _exit,
-                              icon: const Icon(
-                                Icons.power_settings_new_rounded,
-                                size: 19,
+                        if (_reminders.error != null)
+                          MaterialBanner(
+                            content: Text(_reminders.error!),
+                            actions: [
+                              TextButton(
+                                onPressed: _reminders.start,
+                                child: const Text('تلاش مجدد'),
                               ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              );
-              if (narrow) {
-                return Column(
-                  children: [
-                    content,
-                    NavigationBar(
-                      selectedIndex: _section < 3 ? _section : 3,
-                      onDestinationSelected: (value) {
-                        if (value < 3) {
-                          setState(() => _section = value);
-                        } else {
-                          _moreSections();
-                        }
-                      },
-                      destinations: [
-                        for (var i = 0; i < 3; i++)
-                          NavigationDestination(
-                            icon: Icon(_sections[i].$1),
-                            label: _sections[i].$2,
+                            ],
                           ),
-                        const NavigationDestination(
-                          icon: Icon(Icons.more_horiz),
-                          label: 'بیشتر',
+                        Expanded(
+                          child: IndexedStack(
+                            index: _section,
+                            children: [
+                              CalendarScreen(
+                                storage: _controller,
+                                today: widget.today,
+                              ),
+                              SchedulePage(
+                                controller: _controller,
+                                medications: true,
+                                today: widget.today,
+                              ),
+                              SchedulePage(
+                                controller: _controller,
+                                medications: false,
+                                today: widget.today,
+                              ),
+                              SyncPage(controller: _sync),
+                              const ShortcutsPage(),
+                              AdvicePage(
+                                controller: _controller,
+                                feed: _publicAdvice,
+                              ),
+                              AppearancePage(controller: _controller),
+                            ],
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 4,
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                _reminders.ready
+                                    ? Icons.notifications_active_outlined
+                                    : Icons.notifications_off_outlined,
+                                size: 15,
+                                color: _reminders.ready
+                                    ? const Color(0xFF5A8B72)
+                                    : Colors.grey,
+                              ),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  _reminders.ready
+                                      ? 'یادآوری فعال · بستن پنجره = ادامه کنار ساعت · خروج کامل = توقف یادآوری'
+                                      : 'یادآوری سیستم فعال نیست',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
+                                  ),
+                                ),
+                              ),
+                              IconButton(
+                                tooltip: 'آزمایش اعلان و صدا',
+                                onPressed: _reminders.test,
+                                icon: const Icon(
+                                  Icons.notification_add_outlined,
+                                  size: 19,
+                                ),
+                              ),
+                              if (_delivery.supported)
+                                IconButton(
+                                  tooltip: 'خروج کامل',
+                                  onPressed: _exit,
+                                  icon: const Icon(
+                                    Icons.power_settings_new_rounded,
+                                    size: 19,
+                                  ),
+                                ),
+                            ],
+                          ),
                         ),
                       ],
                     ),
-                  ],
-                );
-              }
-              return Row(
-                children: [
-                  _sidebar(),
-                  const VerticalDivider(width: 1),
-                  content,
-                ],
-              );
-            },
+                  );
+                  if (narrow) {
+                    return Column(
+                      children: [
+                        content,
+                        NavigationBar(
+                          selectedIndex: _section < 3 ? _section : 3,
+                          onDestinationSelected: (value) {
+                            if (value < 3) {
+                              setState(() => _section = value);
+                            } else {
+                              _moreSections(context);
+                            }
+                          },
+                          destinations: [
+                            for (var i = 0; i < 3; i++)
+                              NavigationDestination(
+                                icon: Icon(_sections[i].$1),
+                                label: _sections[i].$2,
+                              ),
+                            const NavigationDestination(
+                              icon: Icon(Icons.more_horiz),
+                              label: 'بیشتر',
+                            ),
+                          ],
+                        ),
+                      ],
+                    );
+                  }
+                  return Row(
+                    children: [
+                      _sidebar(context),
+                      const VerticalDivider(width: 1),
+                      content,
+                    ],
+                  );
+                },
+              ),
+            ),
           ),
         ),
       ),

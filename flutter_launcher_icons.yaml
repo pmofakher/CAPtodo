@@ -1,13 +1,15 @@
 flutter_launcher_icons:
-  image_path: "logos/Golden Feather Mountain Emblem.png"
+  image_path: "logos/cap-todo-emblem.png"
   android: true
+  adaptive_icon_background: "#192A43"
+  adaptive_icon_foreground: "logos/cap-todo-emblem.png"
   ios: true
   remove_alpha_ios: true
-  background_color_ios: "#f6eee7"
+  background_color_ios: "#192A43"
   windows:
     generate: true
-    image_path: "logos/Golden Feather Mountain Emblem.png"
+    image_path: "logos/cap-todo-emblem.png"
     icon_size: 256
   macos:
     generate: true
-    image_path: "logos/Golden Feather Mountain Emblem.png"
+    image_path: "logos/cap-todo-emblem.png"

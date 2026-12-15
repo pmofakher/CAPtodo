@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'planner/planner_shell.dart';
+import 'appearance/app_theme.dart';
 
 class CAPtodoApp extends StatelessWidget {
   const CAPtodoApp({super.key});
@@ -13,10 +14,7 @@ class CAPtodoApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       supportedLocales: const [Locale('fa'), Locale('en')],
-      theme: ThemeData(
-        fontFamily: 'Estedad',
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.indigo),
-      ),
+      theme: capTheme(0, false),
       home: const PlannerShell(),
     );
   }

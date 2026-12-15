@@ -165,11 +165,14 @@ class _ScheduleDialogState extends State<ScheduleDialog> {
                   ),
                   const SizedBox(height: 12),
                   _number(_interval, 'تکرار هر چند روز؟', 30, 'dose-interval'),
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 10),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 10),
                     child: Text(
                       'هر نوبت یک قرص؛ موجودی فقط با ثبت مصرف کم می‌شود.',
-                      style: TextStyle(fontSize: 12, color: Color(0xFF747C90)),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
                 ] else ...[

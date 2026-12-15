@@ -105,6 +105,10 @@ class _TaskDialogState extends State<TaskDialog> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                Text(
+                  weekdayNames[_date.weekday]!,
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
                 Text(fullDateLabel(_date, widget.jalali)),
                 Text(
                   fullDateLabel(_date, !widget.jalali),

@@ -192,6 +192,8 @@ class CalendarData {
     this.showRoutines = true,
     this.deliveredReminders = const {},
     this.advice = const [],
+    this.themeIndex = 0,
+    this.darkMode = false,
   });
 
   final List<CalendarTask> tasks;
@@ -203,6 +205,8 @@ class CalendarData {
   final bool showRoutines;
   final Map<String, String> deliveredReminders;
   final List<String> advice;
+  final int themeIndex;
+  final bool darkMode;
 
   CalendarData copyWith({
     List<CalendarTask>? tasks,
@@ -214,6 +218,8 @@ class CalendarData {
     bool? showRoutines,
     Map<String, String>? deliveredReminders,
     List<String>? advice,
+    int? themeIndex,
+    bool? darkMode,
   }) => CalendarData(
     tasks: tasks ?? this.tasks,
     firstWeekday: firstWeekday ?? this.firstWeekday,
@@ -224,6 +230,8 @@ class CalendarData {
     showRoutines: showRoutines ?? this.showRoutines,
     deliveredReminders: deliveredReminders ?? this.deliveredReminders,
     advice: advice ?? this.advice,
+    themeIndex: themeIndex ?? this.themeIndex,
+    darkMode: darkMode ?? this.darkMode,
   );
 
   Map<String, Object?> toJson() => {
@@ -237,6 +245,8 @@ class CalendarData {
     'showRoutines': showRoutines,
     'deliveredReminders': deliveredReminders,
     'advice': advice,
+    'themeIndex': themeIndex,
+    'darkMode': darkMode,
   };
 
   factory CalendarData.fromJson(Map<String, dynamic> json) {
@@ -265,6 +275,13 @@ class CalendarData {
       deliveredReminders: (json['deliveredReminders'] as Map? ?? {})
           .cast<String, String>(),
       advice: (json['advice'] as List? ?? []).cast<String>(),
+      themeIndex:
+          json['themeIndex'] is int &&
+              (json['themeIndex'] as int) >= 0 &&
+              (json['themeIndex'] as int) < 4
+          ? json['themeIndex'] as int
+          : 0,
+      darkMode: json['darkMode'] as bool? ?? false,
     );
   }
 }

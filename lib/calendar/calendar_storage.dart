@@ -39,8 +39,20 @@ class FileCalendarStorage implements CalendarStorage, CalendarBackupStorage {
 
   @override
   Future<CalendarData> load() async {
-    final file = await _file();
-    if (!await file.exists()) return const CalendarData();
+    var file = await _file();
+    if (!await file.exists()) {
+      // path_provider_windows uses ProductName for its support directory.
+      // Read the pre-rename location only when the current file is absent.
+      final root = file.parent.parent;
+      if (root.uri.pathSegments.where((part) => part.isNotEmpty).last ==
+          'CAP ToDo') {
+        final legacy = File(
+          '${root.parent.path}/CAPtodo/CAPtodo/calendar.json',
+        );
+        if (await legacy.exists()) file = legacy;
+      }
+      if (!await file.exists()) return const CalendarData();
+    }
     return CalendarData.fromJson(
       jsonDecode(await file.readAsString()) as Map<String, dynamic>,
     );

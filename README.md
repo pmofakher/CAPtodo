@@ -135,7 +135,7 @@ Drive sync uses `appDataFolder`, SHA-256 integrity hashes, immutable versions,
 conflict selection, and a local backup before cloud restore. It does not silently
 merge conflicting records or encrypt snapshot contents. Desktop login uses the
 system browser with loopback/state/PKCE; mobile uses the native Google SDK.
-Credentials use OS secure storage. OAuth clients have not been created, so the
+Credentials use OS secure storage. OAuth credentials are supplied through an ignored local configuration; an
 unconfigured build disables login. See [Google setup](docs/GOOGLE_DRIVE_SETUP.md)
 for the same-project desktop/mobile clients and device-to-device test steps.
 Real Google sign-in/restore and native platform builds remain unverified.
@@ -159,7 +159,7 @@ dart run tool/generate_icons.dart
 ```
 
 The wrapper preserves an unrelated Xcode boolean setting that the icon generator
-would otherwise overwrite. Linux bundles the original PNG as `data/captodo.png`
+would otherwise overwrite. Linux bundles the current emblem PNG as `data/captodo.png`
 for the GTK window, plus a desktop entry and icon under `share/` for packaging.
 The Linux launcher needs the bundle executable on PATH and its desktop/icon files
 installed in standard desktop locations by a future package installer. Native
@@ -184,3 +184,23 @@ must also finish downloading before a native build can be verified.
 Build Windows on Windows, Linux on Linux, and macOS/iOS on macOS with Xcode.
 Android needs the Android SDK. Platform scaffolds do not imply that each target
 has been built or tested.
+
+## Appearance and native icons
+
+Choose **رنگ و ظاهر** in the sidebar for four light palettes (emblem red/gold/navy,
+navy/orange, red/white/blue, jade/cream) and an emblem-inspired near-black night
+mode. Choices persist in local calendar settings and accompany Drive snapshots;
+night mode retains the selected light palette for switching back. Surfaces,
+calendar days, dialogs, medications, routines and advice use semantic theme roles.
+Each calendar day has a small + button, and clicking empty day space opens the
+same date-specific task dialog with the weekday shown.
+
+The current emblem is `logos/cap-todo-emblem.png`, a transparent cutout adaptation
+of the supplied logo. Windows/macOS icons use its alpha channel; Android includes
+an adaptive foreground on navy, while iOS launcher icons use an opaque navy
+background as required by that platform. See [appearance and asset notes](docs/APPEARANCE.md).
+
+If Google reports **Access blocked / 403** while the app is in Testing, the project
+owner must add the signing-in Gmail in **Google Auth Platform → Audience → Test
+users**. This Cloud Console allowlist cannot be changed by installing another app
+build. See [Google setup](docs/GOOGLE_DRIVE_SETUP.md).

@@ -102,10 +102,10 @@ class SyncPage extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.cloud_sync_outlined,
                     size: 44,
-                    color: Color(0xFF596FC2),
+                    color: Theme.of(context).colorScheme.primary,
                   ),
                   const SizedBox(height: 16),
                   Text(
@@ -180,9 +180,32 @@ class SyncPage extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 18),
+          if (controller.drive.account == null)
+            Card(
+              child: ExpansionTile(
+                leading: const Icon(Icons.help_outline_rounded),
+                title: const Text('خطای Access blocked یا 403 هنگام ورود؟'),
+                childrenPadding: const EdgeInsets.all(16),
+                children: [
+                  const Text(
+                    'در نسخه آزمایشی، سازنده باید جیمیل شما را در فهرست کاربران آزمایشی گوگل اضافه کند. سپس «لغو ورود» را بزن و دوباره وارد شو.',
+                  ),
+                  TextButton.icon(
+                    onPressed: () => launchUrl(
+                      Uri.parse(
+                        'https://github.com/pmofakher/CAPtodo/blob/main/docs/GOOGLE_DRIVE_SETUP.md#رفع-خطای-access-blocked--403',
+                      ),
+                      mode: LaunchMode.externalApplication,
+                    ),
+                    icon: const Icon(Icons.open_in_new),
+                    label: const Text('راهنمای سازنده'),
+                  ),
+                ],
+              ),
+            ),
           if (!controller.drive.configured)
             Card(
-              color: const Color(0xFFFFF4DF),
+              color: Theme.of(context).colorScheme.secondaryContainer,
               child: Padding(
                 padding: const EdgeInsets.all(20),
                 child: Column(

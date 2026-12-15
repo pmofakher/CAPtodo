@@ -1,5 +1,45 @@
 # CAP ToDo — گزارش تغییرات / Changelog
 
+## 0.0.9+9 — 2026-12-15
+
+- فارسی: چهار تم «نشان»، «سرمه‌ای و نارنجی»، «سرخ و آبی هخامنشی» و «یشمی و کرم»
+  به بخش تازه «رنگ و ظاهر» اضافه شدند. حالت شب با سرخ، طلایی، سرمه‌ای و زمینه
+  نزدیک مشکی ساخته شد؛ سایدبار، تقویم، پنجره‌ها و کارت‌ها رنگ‌های تیره و روشن
+  متفاوت دارند. انتخاب تم و حالت شب ذخیره و همراه تنظیمات سینک می‌شود.
+- English: Added four light palettes, an emblem-inspired dark mode and a sidebar
+  Appearance page. Applied contrasting semantic surfaces to calendar, task picker,
+  dialogs, medication/routine cards, sync and daily advice. Persisted preferences
+  survive unrelated changes and participate in sync conflict detection.
+- فارسی: نسخه شفاف لوگو با حفظ پر سرخ و طلایی و کوه سرمه‌ای ساخته شد؛ آیکون‌های
+  Windows/macOS و موبایل بازتولید شدند. اندروید آیکون تطبیقی و iOS زمینه سرمه‌ای
+  متناسب با الزام پلتفرم دارد؛ فایل اصلی لوگو دست‌نخورده باقی ماند.
+- English: Generated a transparent adaptation of the supplied emblem and rebuilt
+  native icons, including Android adaptive foreground and opaque iOS background.
+  Preserved the original source and documented the prompt and generator caveat.
+- فارسی: دکمه کوچک + برای هر روز و نمایش روز هفته در پنجره ساخت تسک اضافه شد؛
+  کلیک با موس در فضای خالی روز همان پنجره تاریخ‌دار را باز می‌کند. خواندن داده
+  قدیمی پس از تغییر نام پوشه ویندوز، بدون بازنویسی داده جدید، پشتیبانی شد.
+- English: Added per-day + controls and weekday labels in task dialogs, verified
+  blank-day mouse creation, and added a safe legacy Windows calendar fallback.
+- فارسی: راهنمای خطای ورود 403 در برنامه و مستندات اضافه شد. پیام گزارش‌شده
+  مربوط به فهرست Test users پروژه گوگل است؛ تنظیم واقعی کنسول و ورود حساب هنوز
+  باید توسط صاحب پروژه بررسی شود.
+- English: Added Google OAuth Testing/403 guidance in-app and in documentation.
+  The reported allowlist rejection needs a Cloud Console Test users change;
+  no claim of changing the project's live Google settings or completing sign-in.
+- فارسی: بررسی Flutter بدون خطا و هر ۵۶ تست موفق؛ ذخیره/اعمال تم، کنتراست،
+  پنجره تاریک، کلیک موس، دکمه روز، چیدمان باریک، کپی گروهی و حفظ انتخاب تم در
+  سینک بررسی شدند. پیش‌نمایش هر چهار تم و حالت شب و بازبینی مستقل کد انجام شد.
+  ساخت Release ویندوز 0.0.9+9 و صحت ZIP تأیید شد؛ آلفای لوگو و آیکون ویندوز/مک،
+  زمینه مات iOS و XMLها بررسی شدند. ورود واقعی گوگل و ساخت بومی غیر ویندوز تأیید نشده‌اند.
+- English: Flutter analysis reports no issues; all 56 tests pass, covering persisted
+  themes, live application to dialogs, contrast, mouse/day-button creation, narrow
+  layouts, group copies, legacy storage fallback and appearance sync conflicts.
+  Rendered and inspected four palettes plus night mode; independent review has no
+  remaining material blockers. Windows Release 0.0.9+9 and all ZIP file hashes
+  verified; checked emblem/native icon alpha, opaque iOS background and platform
+  XML. Live Google authorization and non-Windows native builds remain unverified.
+
 ## 0.0.8+8 — 2026-12-15
 
 - فارسی: نام نمایشی برنامه به «CAP ToDo» تغییر کرد؛ عنوان برنامه و پنجره،

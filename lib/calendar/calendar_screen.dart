@@ -430,9 +430,12 @@ class _CalendarScreenState extends State<CalendarScreen>
                     onChanged: (value) => update(() => firstWeekday = value!),
                   ),
                   const SizedBox(height: 16),
-                  const Text(
+                  Text(
                     'تاریخ دوم همیشه کنار تاریخ اصلی نمایش داده می‌شود.',
-                    style: TextStyle(fontSize: 12, color: Color(0xFF777D91)),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ],
               ),
@@ -483,11 +486,22 @@ class _CalendarScreenState extends State<CalendarScreen>
       );
     }
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F9FD),
+      backgroundColor: Theme.of(context).colorScheme.surface,
       body: SafeArea(
         child: Column(
           children: [
-            _toolbar(),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surfaceContainerLow,
+                border: Border(
+                  bottom: BorderSide(
+                    color: Theme.of(context).colorScheme.secondary,
+                    width: 3,
+                  ),
+                ),
+              ),
+              child: _toolbar(),
+            ),
             _selectionBar(),
             if (_saveError != null)
               MaterialBanner(
@@ -508,9 +522,9 @@ class _CalendarScreenState extends State<CalendarScreen>
                     child: Center(
                       child: Text(
                         weekdayNames[weekday]!,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
-                          color: Color(0xFF7F8496),
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ),
@@ -607,7 +621,10 @@ class _CalendarScreenState extends State<CalendarScreen>
               textDirection: TextDirection.rtl,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 11, color: Color(0xFF69758F)),
+              style: TextStyle(
+                fontSize: 11,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
           ),
           if (_selectedTaskIds.isNotEmpty && _dragBundle == null)
@@ -630,7 +647,7 @@ class _CalendarScreenState extends State<CalendarScreen>
           mainAxisSize: MainAxisSize.min,
           children: [
             Image.asset(
-              'logos/Golden Feather Mountain Emblem.png',
+              'logos/cap-todo-emblem.png',
               width: 36,
               height: 36,
               semanticLabel: 'CAP ToDo',
@@ -650,9 +667,9 @@ class _CalendarScreenState extends State<CalendarScreen>
                   ),
                   Text(
                     monthLabel(_firstDate, !_data.jalali),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
-                      color: Color(0xFF858A9D),
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ],
@@ -793,12 +810,12 @@ class _CalendarScreenState extends State<CalendarScreen>
       onAcceptWithDetails: (details) => _acceptCopy(details.data, date),
       builder: (context, candidates, rejected) => Material(
         color: _canDrop && _previewDates.contains(dateKey(date))
-            ? const Color(0xFFDEE5FF)
+            ? Theme.of(context).colorScheme.primaryContainer
             : today
-            ? const Color(0xFFEEF1FF)
+            ? Theme.of(context).colorScheme.secondaryContainer
             : date.weekday == DateTime.friday
-            ? const Color(0xFFF2F4FA)
-            : const Color(0xFFF8F9FD),
+            ? Theme.of(context).colorScheme.surfaceContainerHigh
+            : Theme.of(context).colorScheme.surface,
         child: InkWell(
           key: ValueKey('day-${dateKey(date)}'),
           onTap: () => _dayTap(date),
@@ -807,31 +824,35 @@ class _CalendarScreenState extends State<CalendarScreen>
                 _canDrop && _previewDates.contains(dateKey(date))
                 ? BoxDecoration(
                     border: Border.all(
-                      color: const Color(0xFF526DFF),
+                      color: Theme.of(context).colorScheme.primary,
                       width: 2,
                     ),
                   )
                 : null,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               border: Border(
-                top: BorderSide(color: Color(0xFFE7EAF2)),
-                right: BorderSide(color: Color(0xFFE7EAF2)),
+                top: BorderSide(
+                  color: Theme.of(context).colorScheme.outlineVariant,
+                ),
+                right: BorderSide(
+                  color: Theme.of(context).colorScheme.outlineVariant,
+                ),
               ),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(6, 6, 6, 7),
+                  padding: const EdgeInsets.fromLTRB(4, 6, 4, 7),
                   child: Row(
                     children: [
                       Container(
-                        width: 26,
+                        width: 22,
                         height: 26,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           color: today
-                              ? const Color(0xFF526DFF)
+                              ? Theme.of(context).colorScheme.primary
                               : Colors.transparent,
                           shape: BoxShape.circle,
                         ),
@@ -843,19 +864,38 @@ class _CalendarScreenState extends State<CalendarScreen>
                                 ? FontWeight.w700
                                 : FontWeight.w500,
                             color: today
-                                ? Colors.white
-                                : const Color(0xFF34394B),
+                                ? Theme.of(context).colorScheme.onPrimary
+                                : Theme.of(context).colorScheme.onSurface,
                           ),
                         ),
                       ),
                       const Spacer(),
+                      IconButton(
+                        key: ValueKey('add-task-${dateKey(date)}'),
+                        style: IconButton.styleFrom(
+                          minimumSize: const Size(20, 24),
+                          maximumSize: const Size(20, 24),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        tooltip: 'افزودن تسک',
+                        onPressed: () => _dayTap(date),
+                        icon: const Icon(Icons.add, size: 15),
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints.tightFor(
+                          width: 20,
+                          height: 24,
+                        ),
+                        visualDensity: VisualDensity.compact,
+                      ),
                       Flexible(
                         child: Text(
                           secondary,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 10,
-                            color: Color(0xFF979CAE),
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant,
                           ),
                         ),
                       ),
@@ -895,7 +935,10 @@ class _CalendarScreenState extends State<CalendarScreen>
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(5),
           border: selected
-              ? Border.all(color: const Color(0xFF405DE6), width: 2)
+              ? Border.all(
+                  color: Theme.of(context).colorScheme.primary,
+                  width: 2,
+                )
               : null,
         ),
         child: _taskChipBody(task),
@@ -914,7 +957,7 @@ class _CalendarScreenState extends State<CalendarScreen>
         allowedButtonsFilter: (buttons) => buttons == kPrimaryMouseButton,
         feedback: Material(
           elevation: 8,
-          color: const Color(0xFFEEF1FF),
+          color: Theme.of(context).colorScheme.primaryContainer,
           borderRadius: BorderRadius.circular(10),
           child: SizedBox(
             width: 220,
@@ -926,10 +969,10 @@ class _CalendarScreenState extends State<CalendarScreen>
                 children: [
                   Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.copy_rounded,
                         size: 18,
-                        color: Color(0xFF405DE6),
+                        color: Theme.of(context).colorScheme.primary,
                       ),
                       const SizedBox(width: 8),
                       Text(
@@ -978,7 +1021,12 @@ class _CalendarScreenState extends State<CalendarScreen>
       child: Opacity(
         opacity: task.completed ? 0.45 : 1,
         child: Material(
-          color: taskColors[task.color],
+          color: Theme.of(context).brightness == Brightness.dark
+              ? Color.alphaBlend(
+                  taskColors[task.color].withValues(alpha: .28),
+                  Theme.of(context).colorScheme.surfaceContainer,
+                )
+              : taskColors[task.color],
           borderRadius: BorderRadius.circular(4),
           child: InkWell(
             onTap: () => _taskTap(task),
@@ -1016,7 +1064,11 @@ class _CalendarScreenState extends State<CalendarScreen>
                             value: task.completed,
                             onChanged: (_) => _taskCheck(task),
                             visualDensity: VisualDensity.compact,
-                            side: const BorderSide(color: Color(0xFF767B89)),
+                            side: BorderSide(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
+                            ),
                           ),
                   ),
                   if (task.kind != EntryKind.task && constraints.maxWidth >= 56)
@@ -1037,7 +1089,7 @@ class _CalendarScreenState extends State<CalendarScreen>
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 12,
-                          color: const Color(0xFF3D4255),
+                          color: Theme.of(context).colorScheme.onSurface,
                           decoration: task.completed
                               ? TextDecoration.lineThrough
                               : null,
@@ -1050,9 +1102,9 @@ class _CalendarScreenState extends State<CalendarScreen>
                       padding: const EdgeInsets.symmetric(horizontal: 4),
                       child: Text(
                         '${_timeLabel(task.minutes!)}${task.durationMinutes == null || constraints.maxWidth < 170 ? '' : ' · ${task.durationMinutes}m'}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 10,
-                          color: Color(0xFF63697C),
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ),

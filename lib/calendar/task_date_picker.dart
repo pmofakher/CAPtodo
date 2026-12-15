@@ -163,7 +163,7 @@ class _TaskDatePickerState extends State<TaskDatePicker> {
                                   margin: const EdgeInsets.all(2),
                                   decoration: BoxDecoration(
                                     color: selected
-                                        ? const Color(0xFF526DFF)
+                                        ? Theme.of(context).colorScheme.primary
                                         : null,
                                     borderRadius: BorderRadius.circular(9),
                                   ),
@@ -175,10 +175,17 @@ class _TaskDatePickerState extends State<TaskDatePicker> {
                                         style: TextStyle(
                                           fontSize: 12,
                                           color: selected
-                                              ? Colors.white
+                                              ? Theme.of(context)
+                                                    .colorScheme
+                                                    .onPrimary
                                               : _sameMonth(date)
-                                              ? const Color(0xFF303A52)
-                                              : Colors.grey,
+                                              ? Theme.of(context)
+                                                    .colorScheme
+                                                    .onSurface
+                                              : Theme.of(context)
+                                                    .colorScheme
+                                                    .onSurfaceVariant
+                                                    .withValues(alpha: .4),
                                         ),
                                       ),
                                       Text(
@@ -186,8 +193,14 @@ class _TaskDatePickerState extends State<TaskDatePicker> {
                                         style: TextStyle(
                                           fontSize: 8,
                                           color: selected
-                                              ? Colors.white70
-                                              : Colors.grey,
+                                              ? Theme.of(context)
+                                                    .colorScheme
+                                                    .onPrimary
+                                                    .withValues(alpha: .75)
+                                              : Theme.of(context)
+                                                    .colorScheme
+                                                    .onSurfaceVariant
+                                                    .withValues(alpha: .4),
                                         ),
                                       ),
                                     ],

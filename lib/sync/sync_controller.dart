@@ -80,7 +80,9 @@ class SyncController extends ChangeNotifier {
         initial.firstWeekday != 6 ||
         !initial.jalali ||
         initial.visibleWeeks != 3 ||
-        !initial.showRoutines;
+        !initial.showRoutines ||
+        initial.themeIndex != 0 ||
+        initial.darkMode;
     CloudVersion? download;
     var upload = false;
     final fork = heads.map((head) => head.hash).toSet().length > 1;

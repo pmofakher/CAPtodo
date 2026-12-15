@@ -1,7 +1,8 @@
 # راه‌اندازی سینک گوگل‌درایو / Google Drive sync setup
 
-کد سینک آماده است، اما این پروژه هنوز OAuth Client واقعی ندارد. ورود در نسخه
-بدون تنظیمات غیرفعال است؛ هیچ ورود نمایشی یا ارسال اطلاعات بدون رضایت کاربر وجود ندارد.
+کلاینت دسکتاپ در تنظیمات محلی این محیط آماده است؛ اطلاعات آن در گیت ثبت نمی‌شود.
+نسخه بدون تنظیمات، ورود غیرفعال دارد. ورود و بازیابی واقعی بین دستگاه‌ها باید
+بعد از تکمیل تنظیمات حساب گوگل بررسی شوند.
 
 The sync implementation needs your own Google Cloud OAuth clients. Unconfigured
 builds disable sign-in. Real account authorization and device-to-device restore
@@ -99,3 +100,31 @@ author-advice feed is separate; only private author drafts belong to account dat
 
 Official references: [native-app OAuth](https://developers.google.com/identity/protocols/oauth2/native-app),
 [Drive app data](https://developers.google.com/workspace/drive/api/guides/appdata).
+
+## رفع خطای Access blocked / 403
+
+پیام «The app is currently being tested, and can only be accessed by
+developer-approved testers» یعنی پروژه گوگل در حالت Testing است و جیمیل مورد
+استفاده در فهرست آزمایش نیست. تغییر کد یا نصب مجدد برنامه این محدودیت را رفع نمی‌کند.
+
+1. همان پروژه‌ای را در [Google Cloud Console](https://console.cloud.google.com/auth/audience)
+   باز کنید که کلاینت دسکتاپ داخل آن ساخته شده است.
+2. مسیر **Google Auth Platform → Audience → Test users → Add users** را باز کنید.
+3. جیمیلی را که واقعاً برای ورود انتخاب می‌کنید اضافه و **Save** کنید؛ هر آزمایشگر
+   باید جداگانه اضافه شود.
+4. در برنامه «لغو ورود» را بزنید و دوباره با همان حساب وارد شوید.
+5. در **Branding** نام نمایشی گوگل را نیز روی **CAP ToDo** بگذارید؛ تغییر نام
+   داخل برنامه، نام صفحه رضایت گوگل را تغییر نمی‌دهد.
+
+برای انتشار عمومی، تنظیمات Audience/Publishing و الزامات بررسی گوگل را تکمیل
+کنید. دسترسی `drive.appdata` غیرحساس است؛ افزودن دسترسی کامل Drive برای رفع این
+خطا لازم نیست. سیاست حساب سازمانی ممکن است محدودیت جداگانه‌ای داشته باشد.
+
+The quoted 403 is an OAuth Testing allowlist rejection. Add the exact signing-in
+account to Google Auth Platform → Audience → Test users in the project owning the
+client, save, cancel the pending app login and retry. This is a Cloud Console
+setting, not a local code fix. The app cannot change this allowlist. For a public
+release, complete Google's applicable publishing/verification requirements.
+
+Sources: [OAuth application states](https://developers.google.com/identity/protocols/oauth2/production-readiness/overview),
+[Drive application-data scope](https://developers.google.com/workspace/drive/api/guides/appdata).

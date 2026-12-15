@@ -246,15 +246,15 @@ class AdviceCard extends StatelessWidget {
     aspectRatio: 1,
     child: Card(
       elevation: 0,
-      color: const Color(0xFFFFF4DF),
+      color: Theme.of(context).colorScheme.secondaryContainer,
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Icon(
+            Icon(
               Icons.format_quote_rounded,
-              color: Color(0xFFB88C41),
+              color: Theme.of(context).colorScheme.secondary,
               size: 23,
             ),
             const SizedBox(height: 6),
@@ -266,7 +266,11 @@ class AdviceCard extends StatelessWidget {
                   textDirection: TextDirection.rtl,
                   maxLines: 5,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12, height: 1.65),
+                  style: TextStyle(
+                    fontSize: 12,
+                    height: 1.65,
+                    color: Theme.of(context).colorScheme.onSecondaryContainer,
+                  ),
                 ),
               ),
             ),
@@ -275,7 +279,13 @@ class AdviceCard extends StatelessWidget {
               children: [
                 InkWell(
                   onTap: onOpen,
-                  child: const Text('پند روز', style: TextStyle(fontSize: 11)),
+                  child: Text(
+                    'پند روز',
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: Theme.of(context).colorScheme.onSecondaryContainer,
+                    ),
+                  ),
                 ),
                 const Tooltip(
                   message: 'هر روز ساعت ۴ صبح به وقت تهران',

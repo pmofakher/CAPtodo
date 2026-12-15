@@ -85,7 +85,7 @@ class SchedulePage extends StatelessWidget {
     builder: (context, _) => Directionality(
       textDirection: TextDirection.rtl,
       child: ColoredBox(
-        color: const Color(0xFFF8F9FD),
+        color: Theme.of(context).colorScheme.surface,
         child: Column(
           children: [
             Padding(
@@ -111,7 +111,9 @@ class SchedulePage extends StatelessWidget {
                         medications
                             ? 'برنامه مصرف، موجودی و پیشرفت دوره'
                             : 'عادت‌های کوچک، با زمان مشخص برای هر روز',
-                        style: const TextStyle(color: Color(0xFF798298)),
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
                       ),
                     ],
                   ),
@@ -132,11 +134,11 @@ class SchedulePage extends StatelessWidget {
     ),
   );
 
-  Widget _empty(String text, IconData icon) => Center(
+  Widget _empty(BuildContext context, String text, IconData icon) => Center(
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 56, color: const Color(0xFF9AA5C5)),
+        Icon(icon, size: 56, color: Theme.of(context).colorScheme.secondary),
         const SizedBox(height: 16),
         Text(text),
       ],
@@ -146,6 +148,7 @@ class SchedulePage extends StatelessWidget {
   Widget _medications(BuildContext context) {
     if (controller.data.medications.isEmpty) {
       return _empty(
+        context,
         'اولین دوره داروی خود را اضافه کنید.',
         Icons.medication_outlined,
       );
@@ -158,7 +161,7 @@ class SchedulePage extends StatelessWidget {
         final medicine = controller.data.medications[index];
         return Card(
           elevation: 0,
-          color: Colors.white,
+          color: Theme.of(context).colorScheme.surfaceContainerLow,
           child: Padding(
             padding: const EdgeInsets.all(20),
             child: Column(
@@ -166,11 +169,13 @@ class SchedulePage extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    const CircleAvatar(
-                      backgroundColor: Color(0xFFFFE6E9),
+                    CircleAvatar(
+                      backgroundColor: Theme.of(context)
+                          .colorScheme
+                          .primaryContainer,
                       child: Icon(
                         Icons.medication_rounded,
-                        color: Color(0xFFB75667),
+                        color: Theme.of(context).colorScheme.onPrimaryContainer,
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -200,8 +205,10 @@ class SchedulePage extends StatelessWidget {
                   value: medicine.progress,
                   minHeight: 8,
                   borderRadius: BorderRadius.circular(8),
-                  color: const Color(0xFFB86A73),
-                  backgroundColor: const Color(0xFFF9E8EB),
+                  color: Theme.of(context).colorScheme.primary,
+                  backgroundColor: Theme.of(context)
+                      .colorScheme
+                      .primaryContainer,
                 ),
                 const SizedBox(height: 12),
                 Text(
@@ -209,7 +216,9 @@ class SchedulePage extends StatelessWidget {
                 ),
                 Text(
                   'شروع: ${fullDateLabel(medicine.start, controller.data.jalali)}',
-                  style: const TextStyle(color: Color(0xFF798298)),
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                 ),
                 Wrap(
                   spacing: 8,
@@ -320,7 +329,11 @@ class SchedulePage extends StatelessWidget {
 
   Widget _routines(BuildContext context) {
     if (controller.data.routines.isEmpty) {
-      return _empty('اولین روتین خود را بسازید.', Icons.repeat_rounded);
+      return _empty(
+        context,
+        'اولین روتین خود را بسازید.',
+        Icons.repeat_rounded,
+      );
     }
     final date = dateOnly(today ?? DateTime.now());
     return SingleChildScrollView(
@@ -328,7 +341,9 @@ class SchedulePage extends StatelessWidget {
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         child: DataTable(
-          headingRowColor: const WidgetStatePropertyAll(Color(0xFFEEF1FA)),
+          headingRowColor: WidgetStatePropertyAll(
+            Theme.of(context).colorScheme.surfaceContainerHigh,
+          ),
           columns: const [
             DataColumn(label: Text('روتین')),
             DataColumn(label: Text('روزها')),
@@ -348,7 +363,7 @@ class SchedulePage extends StatelessWidget {
                         children: [
                           Icon(
                             plannerIcon(routine.icon),
-                            color: const Color(0xFF5C70BC),
+                            color: Theme.of(context).colorScheme.secondary,
                           ),
                           const SizedBox(width: 10),
                           Text(routine.name),
