@@ -15,12 +15,14 @@ class DesktopBridge implements ReminderDelivery {
   void Function()? onTrayUnavailable;
 
   @override
-  bool get supported => Platform.isWindows;
+  bool get supported => Platform.isWindows || Platform.isMacOS;
 
   @override
   Future<void> initialize() async {
     if (!supported) {
-      throw UnsupportedError('Notifications currently target Windows');
+      throw UnsupportedError(
+        'Notifications currently target Windows and macOS',
+      );
     }
     _channel.setMethodCallHandler((call) async {
       if (call.method == 'exitRequested') await onExitRequested?.call();
@@ -30,7 +32,7 @@ class DesktopBridge implements ReminderDelivery {
       }
     });
     _ready = await _channel.invokeMethod<bool>('initialize') ?? false;
-    if (!_ready) throw StateError('Windows notification area unavailable');
+    if (!_ready) throw StateError('Desktop notification area unavailable');
   }
 
   @override
@@ -40,7 +42,7 @@ class DesktopBridge implements ReminderDelivery {
       'title': title,
       'body': body,
     });
-    if (success != true) throw StateError('Windows rejected the notification');
+    if (success != true) throw StateError('Desktop rejected the notification');
   }
 
   Future<void> showWindow() async {

@@ -39,6 +39,52 @@ const weekdayNames = <int, String>{
   7: 'یکشنبه',
 };
 
+const englishWeekdayNames = <int, String>{
+  1: 'Monday',
+  2: 'Tuesday',
+  3: 'Wednesday',
+  4: 'Thursday',
+  5: 'Friday',
+  6: 'Saturday',
+  7: 'Sunday',
+};
+String weekdayLabel(int day, bool jalali) =>
+    (jalali ? weekdayNames : englishWeekdayNames)[day]!;
+
+class TaskSubtask {
+  const TaskSubtask({
+    required this.id,
+    required this.title,
+    this.completed = false,
+  });
+  final String id;
+  final String title;
+  final bool completed;
+  TaskSubtask copyWith({String? id, String? title, bool? completed}) =>
+      TaskSubtask(
+        id: id ?? this.id,
+        title: title ?? this.title,
+        completed: completed ?? this.completed,
+      );
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'title': title,
+    'completed': completed,
+  };
+  factory TaskSubtask.fromJson(Map<String, dynamic> json) {
+    final id = json['id'] as String;
+    final title = json['title'] as String;
+    if (id.isEmpty || title.trim().isEmpty || title.length > 200) {
+      throw const FormatException('Invalid subtask');
+    }
+    return TaskSubtask(
+      id: id,
+      title: title,
+      completed: json['completed'] as bool? ?? false,
+    );
+  }
+}
+
 const gregorianMonths = [
   'January',
   'February',
@@ -76,6 +122,7 @@ class CalendarTask {
     required this.date,
     required this.title,
     this.notes = '',
+    this.subtasks = const [],
     this.minutes,
     this.color = 0,
     bool completed = false,
@@ -92,6 +139,7 @@ class CalendarTask {
   final DateTime date;
   final String title;
   final String notes;
+  final List<TaskSubtask> subtasks;
   final int? minutes;
   final int color;
   final TaskStatus status;
@@ -122,6 +170,7 @@ class CalendarTask {
     DateTime? date,
     String? title,
     String? notes,
+    List<TaskSubtask>? subtasks,
     int? minutes,
     bool clearTime = false,
     int? color,
@@ -133,6 +182,7 @@ class CalendarTask {
     date: date ?? this.date,
     title: title ?? this.title,
     notes: notes ?? this.notes,
+    subtasks: subtasks ?? this.subtasks,
     minutes: clearTime ? null : minutes ?? this.minutes,
     color: color ?? this.color,
     status: status ?? this.status,
@@ -154,6 +204,7 @@ class CalendarTask {
     'date': dateKey(date),
     'title': title,
     'notes': notes,
+    'subtasks': subtasks.map((item) => item.toJson()).toList(),
     'minutes': minutes,
     'color': color,
     'completed': completed,
@@ -169,6 +220,9 @@ class CalendarTask {
     date: DateTime.parse(json['date'] as String),
     title: json['title'] as String,
     notes: json['notes'] as String? ?? '',
+    subtasks: (json['subtasks'] as List? ?? [])
+        .map((item) => TaskSubtask.fromJson(item as Map<String, dynamic>))
+        .toList(),
     minutes: readTaskNumber(json['minutes'], 1439),
     color: legacyColors
         ? [2, 1, 3, 0][(json['color'] as int? ?? 0).clamp(0, 3)]
@@ -235,7 +289,7 @@ class CalendarData {
   );
 
   Map<String, Object?> toJson() => {
-    'schema': 3,
+    'schema': 4,
     'tasks': tasks.map((task) => task.toJson()).toList(),
     'firstWeekday': firstWeekday,
     'jalali': jalali,
@@ -250,7 +304,7 @@ class CalendarData {
   };
 
   factory CalendarData.fromJson(Map<String, dynamic> json) {
-    if (![1, 2, 3].contains(json['schema'])) {
+    if (![1, 2, 3, 4].contains(json['schema'])) {
       throw const FormatException('Unsupported calendar data format');
     }
     return CalendarData(
@@ -264,7 +318,7 @@ class CalendarData {
           .toList(),
       firstWeekday: (json['firstWeekday'] as int).clamp(1, 7),
       jalali: json['jalali'] as bool,
-      visibleWeeks: (json['visibleWeeks'] as int).clamp(1, 4),
+      visibleWeeks: (json['visibleWeeks'] as int).clamp(2, 6),
       medications: (json['medications'] as List? ?? [])
           .map((value) => Medication.fromJson(value as Map<String, dynamic>))
           .toList(),

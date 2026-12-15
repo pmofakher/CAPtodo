@@ -1,5 +1,45 @@
 # CAP ToDo — گزارش تغییرات / Changelog
 
+## 0.0.10+10 — 2026-12-16
+
+- فارسی: نمایش ۲ تا ۶ هفته و دکمه امروز با هفته جاری در وسط نمای سه‌هفته‌ای اضافه
+  شد. اول ماه نام ماه نمایش داده می‌شود؛ شماره تاریخ دوم حذف و نام روزهای حالت
+  میلادی انگلیسی شد. سطوح اهمیت با انتخاب کاربر «اختیاری، عادی، مهم، حیاتی» شدند.
+- English: Added 2–6-week views, a centered three-week Today view, month-start
+  labels, English Gregorian weekdays and single day numbering. Renamed priorities
+  to optional/normal/important/vital with a subtle optional-task background.
+- فارسی: زیرتسک‌های قابل تیک با یک ردیف اولیه و دکمه گرد + به ویرایش تسک اضافه
+  شدند. قالب ۴ داده‌های قبلی را می‌خواند؛ زیرتسک‌ها ذخیره و سینک می‌شوند و در
+  کپی، شناسه تازه و وضعیت انجام‌نشده دارند. درگ عادی انتقال و Alt+Drag کپی می‌کند.
+- English: Added editable checkbox subtasks, schema-4 persistence/legacy reads,
+  independent fresh subtask copies and normal drag-to-move alongside Alt-copy.
+- فارسی: منوی راست‌کلیک حذف و عبارت «انجام نمی‌دم» برای تسک آینده دارد. تسک‌های
+  انجام‌شده و کنارگذاشته‌شده خاکستری و خط‌خورده‌اند و ضربدر حالت دوم حفظ می‌شود.
+  فاصله داخلی و گوشه چک‌باکس‌ها اصلاح شد؛ تسک‌های روزهای کوتاه همچنان قابل بازکردن‌اند.
+- English: Added deletion/contextual future-abandonment actions, neutral struck
+  terminal tasks with distinct X, improved padding/checkbox corners and accessible
+  overflow controls even in compact six-week month-start cells.
+- فارسی: تنظیمات، میان‌برها و همگام‌سازی پایین سایدبار قرار گرفتند. دکمه پند روز
+  از فهرست حذف شد؛ ریلود کارت همان دریافت مجدد پند است. دکمه همگام‌سازی زیر نام
+  برنامه، ورود لازم و سپس سینک واقعی با مسیر حل تعارض مشترک را انجام می‌دهد.
+- English: Anchored utility navigation at the bottom, removed advice navigation,
+  added card feed refresh and a direct connect-then-sync control below branding.
+- فارسی: میزبان بومی مک برای اعلان با صدا، نوار منو و حفظ برنامه پس از بستن پنجره
+  اضافه شد؛ خروج منو و Cmd+Q ابتدا از مسیر ذخیره عبور می‌کنند. ساخت universal
+  مک و بررسی معماری و امضای محلی به GitHub Actions سپرده شد.
+- English: Added native macOS UserNotifications/menu-bar lifecycle and guarded
+  Quit, plus pinned CI for universal macOS builds with architecture/signature checks.
+- فارسی: بررسی Flutter بدون خطا و هر ۶۵ تست موفق. زیرتسک، انتقال و کپی، حذف،
+  عنوان وضعیت آینده، نمای امروز، شش هفته در اندازه کوچک، زبان تقویم، ریلود پند
+  و ورود-سپس-سینک بررسی شدند. بازبینی مستقل کد ایراد باز بااهمیت ندارد.
+  ساخت Release ویندوز 0.0.10+10 موفق شد. بررسی خروجی مک در گردش کار همین کامیت ثبت می‌شود.
+- English: Flutter analysis reports no issues; all 65 tests pass. Verified subtasks,
+  move/copy/delete, contextual status/strikes, centered Today, compact month overflow,
+  Gregorian labels, card refresh and direct connect-then-sync. Independent review
+  has no remaining material blocker. Windows Release 0.0.10+10 builds successfully.
+  macOS build and artifact checks are recorded by this commit's Build macOS workflow.
+  Real Google account authorization and Mac notification permissions need target-device checks.
+
 ## 0.0.9+9 — 2026-12-15
 
 - فارسی: چهار تم «نشان»، «سرمه‌ای و نارنجی»، «سرخ و آبی هخامنشی» و «یشمی و کرم»

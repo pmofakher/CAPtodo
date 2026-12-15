@@ -9,7 +9,7 @@ const taskColors = [
   Color(0xFFFFD477),
   Color(0xFFF19AA4),
 ];
-const taskPriorityLabels = ['معمولی', 'کمی مهم', 'مهم', 'خیلی مهم'];
+const taskPriorityLabels = ['اختیاری', 'عادی', 'مهم', 'حیاتی'];
 const taskStatusLabels = <TaskStatus, String>{
   TaskStatus.pending: 'در انتظار',
   TaskStatus.done: 'انجام شد',
@@ -22,6 +22,27 @@ IconData statusIcon(TaskStatus status) => switch (status) {
   TaskStatus.cancelled => Icons.close,
   TaskStatus.deferred => Icons.radio_button_unchecked,
 };
+
+String statusLabelFor(CalendarTask task, TaskStatus status, {DateTime? now}) {
+  if (status == TaskStatus.cancelled) {
+    final deadline =
+        task.scheduledAt ??
+        DateTime(task.date.year, task.date.month, task.date.day, 23, 59, 59);
+    if (deadline.isAfter(now ?? DateTime.now())) return 'انجام نمی‌دم';
+  }
+  return taskStatusLabels[status]!;
+}
+
+class _SubtaskDraft {
+  _SubtaskDraft(TaskSubtask value)
+    : id = value.id,
+      text = TextEditingController(text: value.title),
+      completed = value.completed;
+  final String id;
+  final TextEditingController text;
+  bool completed;
+  void dispose() => text.dispose();
+}
 
 class TaskDialog extends StatefulWidget {
   const TaskDialog({
@@ -49,11 +70,28 @@ class _TaskDialogState extends State<TaskDialog> {
   late int? _reminder = widget.task == null ? 10 : widget.task!.reminderMinutes;
   late int _color = widget.task?.color ?? 0;
   late TaskStatus _status = widget.task?.status ?? TaskStatus.pending;
+  late final List<_SubtaskDraft> _subtasks = [
+    for (final value in widget.task?.subtasks ?? const <TaskSubtask>[])
+      _SubtaskDraft(value),
+    if (widget.task?.subtasks.isEmpty ?? true) _newSubtask(),
+  ];
+  int _subSequence = 0;
+  _SubtaskDraft _newSubtask() => _SubtaskDraft(
+    TaskSubtask(
+      id: 'sub:${DateTime.now().microsecondsSinceEpoch}:${_subSequence++}',
+      title: '',
+    ),
+  );
+  void _addSubtask(int index) =>
+      setState(() => _subtasks.insert(index + 1, _newSubtask()));
 
   @override
   void dispose() {
     _title.dispose();
     _notes.dispose();
+    for (final row in _subtasks) {
+      row.dispose();
+    }
     super.dispose();
   }
 
@@ -83,6 +121,15 @@ class _TaskDialogState extends State<TaskDialog> {
         date: _date,
         title: _title.text.trim(),
         notes: _notes.text.trim(),
+        subtasks: [
+          for (final row in _subtasks)
+            if (row.text.text.trim().isNotEmpty)
+              TaskSubtask(
+                id: row.id,
+                title: row.text.text.trim(),
+                completed: row.completed,
+              ),
+        ],
         minutes: _minutes,
         color: _color,
         status: _status,
@@ -106,7 +153,7 @@ class _TaskDialogState extends State<TaskDialog> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  weekdayNames[_date.weekday]!,
+                  weekdayLabel(_date.weekday, widget.jalali),
                   style: Theme.of(context).textTheme.titleSmall,
                 ),
                 Text(fullDateLabel(_date, widget.jalali)),
@@ -134,6 +181,55 @@ class _TaskDialogState extends State<TaskDialog> {
                     labelText: 'یادداشت (اختیاری)',
                   ),
                 ),
+                const SizedBox(height: 16),
+                const Text(
+                  'زیرتسک‌ها',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 8),
+                for (var i = 0; i < _subtasks.length; i++)
+                  Padding(
+                    key: ValueKey(_subtasks[i].id),
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Row(
+                      children: [
+                        Checkbox(
+                          value: _subtasks[i].completed,
+                          onChanged: (value) =>
+                              setState(() => _subtasks[i].completed = value!),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(5),
+                          ),
+                        ),
+                        Expanded(
+                          child: TextField(
+                            key: ValueKey('subtask-title-$i'),
+                            controller: _subtasks[i].text,
+                            maxLength: 200,
+                            decoration: const InputDecoration(
+                              hintText: 'یک قدم کوچک…',
+                              counterText: '',
+                            ),
+                          ),
+                        ),
+                        IconButton.filledTonal(
+                          key: ValueKey('add-subtask-$i'),
+                          tooltip: 'افزودن زیرتسک',
+                          icon: const Icon(Icons.add_circle_outline),
+                          onPressed: _subtasks.length >= 100
+                              ? null
+                              : () => _addSubtask(i),
+                        ),
+                        if (_subtasks.length > 1)
+                          IconButton(
+                            tooltip: 'حذف زیرتسک',
+                            icon: const Icon(Icons.close, size: 18),
+                            onPressed: () =>
+                                setState(() => _subtasks.removeAt(i).dispose()),
+                          ),
+                      ],
+                    ),
+                  ),
                 const SizedBox(height: 14),
                 Row(
                   children: [

@@ -43,8 +43,8 @@ class ReminderEngine extends ChangeNotifier {
     } catch (_) {
       ready = false;
       error = delivery.supported
-          ? 'یادآوری ویندوز فعال نشد. دوباره تلاش کنید.'
-          : 'اعلان و اجرا کنار ساعت فعلاً برای ویندوز آماده شده‌اند.';
+          ? 'یادآوری سیستم فعال نشد. دوباره تلاش کنید.'
+          : 'اعلان و اجرای پس‌زمینه فعلاً برای ویندوز و مک آماده شده‌اند.';
       _changed();
     }
   }
@@ -61,7 +61,7 @@ class ReminderEngine extends ChangeNotifier {
       if (!ready) return;
       await delivery.show(
         'CAP ToDo',
-        'یادآوری آزمایشی؛ صدای اعلان از تنظیمات ویندوز پیروی می‌کند.',
+        'یادآوری آزمایشی؛ صدای اعلان از تنظیمات سیستم پیروی می‌کند.',
       );
       error = null;
     } catch (_) {

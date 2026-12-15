@@ -30,7 +30,7 @@ class _CalendarScreenState extends State<CalendarScreen>
   CalendarData _data = const CalendarData();
   late final AnimationController _transition;
   int _direction = 1;
-  late final DateTime _today = dateOnly(widget.today ?? DateTime.now());
+  DateTime get _today => dateOnly(widget.today ?? DateTime.now());
   late DateTime _anchor;
   int _page = _center;
   bool _loading = true;
@@ -44,11 +44,16 @@ class _CalendarScreenState extends State<CalendarScreen>
   DateTime? _hoverDate;
   Set<String> _previewDates = {};
   bool _dragCancelled = false;
+  bool _dragIsCopy = false;
   int _copySequence = 0;
 
   bool get _altPressed => HardwareKeyboard.instance.isAltPressed;
   bool get _ctrlPressed => HardwareKeyboard.instance.isControlPressed;
-  bool get _canDrop => _altPressed && !_dragCancelled && !_moving;
+  bool get _canDrop =>
+      _dragBundle != null &&
+      (!_dragIsCopy || _altPressed) &&
+      !_dragCancelled &&
+      !_moving;
 
   DateTime get _firstDate => shiftDays(_anchor, (_page - _center) * 7);
 
@@ -225,16 +230,20 @@ class _CalendarScreenState extends State<CalendarScreen>
 
   void _acceptCopy(TaskCopyBundle bundle, DateTime date) {
     if (!_canDrop) return;
-    final stamp = DateTime.now().microsecondsSinceEpoch;
-    final copies = duplicateTasks(
-      bundle,
-      date,
-      createId: () => 'copy:$stamp:${_copySequence++}',
-      existingIds: _data.tasks.map((task) => task.id),
-    );
-    setState(() {
-      _data = _data.copyWith(tasks: [..._data.tasks, ...copies]);
-    });
+    List<CalendarTask> result;
+    if (_dragIsCopy) {
+      final stamp = DateTime.now().microsecondsSinceEpoch;
+      final copies = duplicateTasks(
+        bundle,
+        date,
+        createId: () => 'copy:$stamp:${_copySequence++}',
+        existingIds: _data.tasks.map((item) => item.id),
+      );
+      result = [..._data.tasks, ...copies];
+    } else {
+      result = moveTasks(_data.tasks, bundle, date);
+    }
+    setState(() => _data = _data.copyWith(tasks: result));
     _persist();
   }
 
@@ -361,31 +370,62 @@ class _CalendarScreenState extends State<CalendarScreen>
     await _persist();
   }
 
+  List<PopupMenuEntry<Object>> _taskActions(CalendarTask task) => [
+    for (final status in TaskStatus.values)
+      PopupMenuItem<Object>(
+        value: status,
+        child: Row(
+          children: [
+            Icon(statusIcon(status), size: 18),
+            const SizedBox(width: 8),
+            Text(statusLabelFor(task, status)),
+          ],
+        ),
+      ),
+    const PopupMenuDivider(),
+    PopupMenuItem<Object>(
+      value: 'delete',
+      child: Row(
+        children: [
+          Icon(
+            Icons.delete_outline,
+            color: Theme.of(context).colorScheme.error,
+            size: 18,
+          ),
+          const SizedBox(width: 8),
+          const Text('حذف تسک'),
+        ],
+      ),
+    ),
+  ];
+  Future<void> _taskAction(CalendarTask task, Object action) async {
+    if (action is TaskStatus) {
+      await _setTaskStatus(task, action);
+      return;
+    }
+    if (action == 'delete') {
+      setState(() {
+        _selectedTaskIds.remove(task.id);
+        _data = _data.copyWith(
+          tasks: _data.tasks.where((item) => item.id != task.id).toList(),
+        );
+      });
+      await _persist();
+    }
+  }
+
   Future<void> _statusMenu(CalendarTask task, Offset position) async {
     final overlay =
         Overlay.of(context).context.findRenderObject()! as RenderBox;
-    final status = await showMenu<TaskStatus>(
+    final action = await showMenu<Object>(
       context: context,
       position: RelativeRect.fromRect(
         Rect.fromLTWH(position.dx, position.dy, 1, 1),
         Offset.zero & overlay.size,
       ),
-      items: TaskStatus.values
-          .map(
-            (status) => PopupMenuItem(
-              value: status,
-              child: Row(
-                children: [
-                  Icon(statusIcon(status), size: 18),
-                  const SizedBox(width: 8),
-                  Text(taskStatusLabels[status]!),
-                ],
-              ),
-            ),
-          )
-          .toList(),
+      items: _taskActions(task),
     );
-    if (status != null && mounted) await _setTaskStatus(task, status);
+    if (action != null && mounted) await _taskAction(task, action);
   }
 
   Future<void> _settings() async {
@@ -423,7 +463,7 @@ class _CalendarScreenState extends State<CalendarScreen>
                         .map(
                           (day) => DropdownMenuItem(
                             value: day,
-                            child: Text(weekdayNames[day]!),
+                            child: Text(weekdayLabel(day, jalali)),
                           ),
                         )
                         .toList(),
@@ -521,7 +561,7 @@ class _CalendarScreenState extends State<CalendarScreen>
                   return Expanded(
                     child: Center(
                       child: Text(
-                        weekdayNames[weekday]!,
+                        weekdayLabel(weekday, _data.jalali),
                         style: TextStyle(
                           fontSize: 12,
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -690,7 +730,7 @@ class _CalendarScreenState extends State<CalendarScreen>
               child: DropdownButton<int>(
                 value: _data.visibleWeeks,
                 borderRadius: BorderRadius.circular(12),
-                items: [1, 2, 3, 4]
+                items: [2, 3, 4, 5, 6]
                     .map(
                       (count) => DropdownMenuItem(
                         value: count,
@@ -719,20 +759,19 @@ class _CalendarScreenState extends State<CalendarScreen>
               icon: const Icon(Icons.chevron_left, size: 20),
             ),
             OutlinedButton(
-              onPressed: () {
-                final target = startOfWeek(_today, _data.firstWeekday);
-                final difference =
-                    DateTime.utc(target.year, target.month, target.day)
-                        .difference(
-                          DateTime.utc(
-                            _firstDate.year,
-                            _firstDate.month,
-                            _firstDate.day,
-                          ),
-                        )
-                        .inDays;
-                _move(difference ~/ 7);
-              },
+              onPressed: _moving
+                  ? null
+                  : () {
+                      setState(() {
+                        _data = _data.copyWith(visibleWeeks: 3);
+                        _anchor = shiftDays(
+                          startOfWeek(_today, _data.firstWeekday),
+                          -7,
+                        );
+                        _page = _center;
+                      });
+                      _persist();
+                    },
               child: const Text('امروز'),
             ),
             IconButton(
@@ -786,15 +825,16 @@ class _CalendarScreenState extends State<CalendarScreen>
   Widget _dayCell(DateTime date, double height) {
     final today = dateKey(date) == dateKey(_today);
     final tasks = entriesOn(_data, date);
-    final capacity = ((height - 46) / 25).floor().clamp(0, 100);
+    final primary = _data.jalali ? Jalali.fromDateTime(date).day : date.day;
+    final compact = height < 74;
+    final headerHeight = primary == 1
+        ? (compact ? 31.0 : 56.0)
+        : (compact ? 21.0 : 40.0);
+    final capacity = ((height - headerHeight) / 30).floor().clamp(0, 100);
     final overflow = tasks.length > capacity;
     final shown = tasks.take(
       overflow ? (capacity - 1).clamp(0, 100) : capacity,
     );
-    final primary = _data.jalali ? Jalali.fromDateTime(date).day : date.day;
-    final secondary = _data.jalali
-        ? '${date.month}/${date.day}'
-        : '${Jalali.fromDateTime(date).month}/${Jalali.fromDateTime(date).day}';
     return DragTarget<TaskCopyBundle>(
       key: ValueKey('drop-${dateKey(date)}'),
       onWillAcceptWithDetails: (_) => _canDrop,
@@ -842,13 +882,37 @@ class _CalendarScreenState extends State<CalendarScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (primary == 1)
+                  SizedBox(
+                    height: compact ? 10 : 16,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      child: Text(
+                        _data.jalali
+                            ? Jalali.fromDateTime(date).formatter.mN
+                            : gregorianMonths[date.month - 1],
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: compact ? 8 : 10,
+                          fontWeight: FontWeight.w700,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                      ),
+                    ),
+                  ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(4, 6, 4, 7),
+                  padding: EdgeInsets.fromLTRB(
+                    4,
+                    compact ? 0 : 6,
+                    4,
+                    compact ? 0 : 7,
+                  ),
                   child: Row(
                     children: [
                       Container(
                         width: 22,
-                        height: 26,
+                        height: compact ? 20 : 26,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           color: today
@@ -871,42 +935,45 @@ class _CalendarScreenState extends State<CalendarScreen>
                       ),
                       const Spacer(),
                       IconButton(
-                        key: ValueKey('add-task-${dateKey(date)}'),
+                        key: ValueKey(
+                          '${overflow && height - headerHeight < 14 ? 'overflow' : 'add-task'}-${dateKey(date)}',
+                        ),
                         style: IconButton.styleFrom(
-                          minimumSize: const Size(20, 24),
-                          maximumSize: const Size(20, 24),
+                          minimumSize: Size(20, compact ? 20 : 24),
+                          maximumSize: Size(20, compact ? 20 : 24),
                           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         ),
-                        tooltip: 'افزودن تسک',
-                        onPressed: () => _dayTap(date),
-                        icon: const Icon(Icons.add, size: 15),
+                        tooltip: overflow && height - headerHeight < 14
+                            ? 'نمایش تسک‌های روز'
+                            : 'افزودن تسک',
+                        onPressed: () => overflow && height - headerHeight < 14
+                            ? _showDay(date)
+                            : _dayTap(date),
+                        icon: overflow && height - headerHeight < 14
+                            ? Text(
+                                '+${tasks.length}',
+                                style: const TextStyle(fontSize: 9),
+                              )
+                            : const Icon(Icons.add, size: 15),
                         padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints.tightFor(
+                        constraints: BoxConstraints.tightFor(
                           width: 20,
-                          height: 24,
+                          height: compact ? 20 : 24,
                         ),
                         visualDensity: VisualDensity.compact,
-                      ),
-                      Flexible(
-                        child: Text(
-                          secondary,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 10,
-                            color: Theme.of(context)
-                                .colorScheme
-                                .onSurfaceVariant,
-                          ),
-                        ),
                       ),
                     ],
                   ),
                 ),
                 ...shown.map((task) => _taskChip(task)),
-                if (overflow)
+                if (overflow && height - headerHeight - shown.length * 30 >= 14)
                   SizedBox(
-                    height: 24,
+                    height: (height - headerHeight - shown.length * 30).clamp(
+                      14.0,
+                      24.0,
+                    ),
                     child: TextButton(
+                      key: ValueKey('overflow-${dateKey(date)}'),
                       style: TextButton.styleFrom(
                         padding: const EdgeInsets.symmetric(horizontal: 6),
                       ),
@@ -951,9 +1018,7 @@ class _CalendarScreenState extends State<CalendarScreen>
       child: Draggable<TaskCopyBundle>(
         key: ValueKey('drag-${task.id}'),
         data: bundle,
-        maxSimultaneousDrags: _altPressed && !_moving && _dragBundle == null
-            ? 1
-            : 0,
+        maxSimultaneousDrags: !_moving && _dragBundle == null ? 1 : 0,
         allowedButtonsFilter: (buttons) => buttons == kPrimaryMouseButton,
         feedback: Material(
           elevation: 8,
@@ -976,7 +1041,7 @@ class _CalendarScreenState extends State<CalendarScreen>
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        'کپی ${bundle.tasks.length} تسک',
+                        '${_altPressed ? 'کپی' : 'انتقال'} ${bundle.tasks.length} تسک',
                         style: const TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
@@ -1002,6 +1067,7 @@ class _CalendarScreenState extends State<CalendarScreen>
           ),
         ),
         onDragStarted: () => setState(() {
+          _dragIsCopy = _altPressed;
           _dragBundle = bundle;
           _dragCancelled = false;
           _selectedTaskIds
@@ -1016,105 +1082,140 @@ class _CalendarScreenState extends State<CalendarScreen>
   }
 
   Widget _taskChipBody(CalendarTask task) => LayoutBuilder(
-    builder: (context, constraints) => Padding(
-      padding: const EdgeInsets.fromLTRB(4, 0, 4, 3),
-      child: Opacity(
-        opacity: task.completed ? 0.45 : 1,
-        child: Material(
-          color: Theme.of(context).brightness == Brightness.dark
-              ? Color.alphaBlend(
-                  taskColors[task.color].withValues(alpha: .28),
-                  Theme.of(context).colorScheme.surfaceContainer,
-                )
-              : taskColors[task.color],
-          borderRadius: BorderRadius.circular(4),
-          child: InkWell(
-            onTap: () => _taskTap(task),
-            onSecondaryTapDown: task.kind == EntryKind.task
-                ? (details) => _statusMenu(task, details.globalPosition)
-                : null,
-            borderRadius: BorderRadius.circular(4),
-            child: SizedBox(
-              height: 22,
-              child: Row(
-                children: [
-                  SizedBox(
-                    width: 24,
-                    child:
-                        task.kind == EntryKind.task &&
-                            (task.status == TaskStatus.cancelled ||
-                                task.status == TaskStatus.deferred)
-                        ? PopupMenuButton<TaskStatus>(
-                            enabled: !_ctrlPressed && !_altPressed,
-                            tooltip: 'وضعیت تسک',
-                            padding: EdgeInsets.zero,
-                            icon: Icon(statusIcon(task.status), size: 17),
-                            onSelected: (status) =>
-                                _setTaskStatus(task, status),
-                            itemBuilder: (_) => TaskStatus.values
-                                .map(
-                                  (status) => PopupMenuItem(
-                                    value: status,
-                                    child: Text(taskStatusLabels[status]!),
-                                  ),
-                                )
-                                .toList(),
-                          )
-                        : Checkbox(
-                            value: task.completed,
-                            onChanged: (_) => _taskCheck(task),
-                            visualDensity: VisualDensity.compact,
-                            side: BorderSide(
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .onSurfaceVariant,
+    builder: (context, constraints) {
+      final scheme = Theme.of(context).colorScheme;
+      final archived =
+          task.status == TaskStatus.done || task.status == TaskStatus.cancelled;
+      final neutral = Color.alphaBlend(
+        scheme.onSurface.withValues(alpha: archived ? .075 : .035),
+        scheme.surface,
+      );
+      final color = archived || task.color == 0
+          ? neutral
+          : Theme.of(context).brightness == Brightness.dark
+          ? Color.alphaBlend(
+              taskColors[task.color].withValues(alpha: .28),
+              scheme.surfaceContainer,
+            )
+          : taskColors[task.color];
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(5, 1, 5, 3),
+        child: Opacity(
+          opacity: archived ? .6 : 1,
+          child: Material(
+            color: color,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(6),
+              side: task.color == 0 || archived
+                  ? BorderSide(
+                      color: scheme.outlineVariant.withValues(alpha: .4),
+                      width: .5,
+                    )
+                  : BorderSide.none,
+            ),
+            child: InkWell(
+              onTap: () => _taskTap(task),
+              onSecondaryTapDown: task.kind == EntryKind.task
+                  ? (details) => _statusMenu(task, details.globalPosition)
+                  : null,
+              borderRadius: BorderRadius.circular(6),
+              child: SizedBox(
+                height: 26,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 5),
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 22,
+                        child:
+                            task.kind == EntryKind.task &&
+                                (task.status == TaskStatus.cancelled ||
+                                    task.status == TaskStatus.deferred)
+                            ? PopupMenuButton<Object>(
+                                enabled: !_ctrlPressed && !_altPressed,
+                                tooltip: 'وضعیت تسک',
+                                padding: EdgeInsets.zero,
+                                icon: Icon(statusIcon(task.status), size: 16),
+                                onSelected: (action) =>
+                                    _taskAction(task, action),
+                                itemBuilder: (_) => _taskActions(task),
+                              )
+                            : Checkbox(
+                                value: task.completed,
+                                onChanged: (_) => _taskCheck(task),
+                                visualDensity: VisualDensity.compact,
+                                materialTapTargetSize:
+                                    MaterialTapTargetSize.shrinkWrap,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(5),
+                                ),
+                                side: BorderSide(
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                      ),
+                      const SizedBox(width: 4),
+                      if (task.kind != EntryKind.task &&
+                          constraints.maxWidth >= 75)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 4),
+                          child: Icon(
+                            plannerIcon(task.icon ?? 'exercise'),
+                            size: 12,
+                          ),
+                        ),
+                      Expanded(
+                        child: Tooltip(
+                          message: task.title,
+                          child: Text(
+                            task.title,
+                            textDirection: TextDirection.rtl,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: archived
+                                  ? scheme.onSurfaceVariant
+                                  : scheme.onSurface,
+                              decoration: archived
+                                  ? TextDecoration.lineThrough
+                                  : null,
                             ),
                           ),
-                  ),
-                  if (task.kind != EntryKind.task && constraints.maxWidth >= 56)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 3),
-                      child: Icon(
-                        plannerIcon(task.icon ?? 'exercise'),
-                        size: 12,
-                      ),
-                    ),
-                  Expanded(
-                    child: Tooltip(
-                      message: task.title,
-                      child: Text(
-                        task.title,
-                        textDirection: TextDirection.rtl,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Theme.of(context).colorScheme.onSurface,
-                          decoration: task.completed
-                              ? TextDecoration.lineThrough
-                              : null,
                         ),
                       ),
-                    ),
-                  ),
-                  if (task.minutes != null && constraints.maxWidth >= 105)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      child: Text(
-                        '${_timeLabel(task.minutes!)}${task.durationMinutes == null || constraints.maxWidth < 170 ? '' : ' · ${task.durationMinutes}m'}',
-                        style: TextStyle(
-                          fontSize: 10,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      if (task.subtasks.isNotEmpty &&
+                          constraints.maxWidth >= 160)
+                        Padding(
+                          padding: const EdgeInsets.only(left: 4),
+                          child: Text(
+                            '${task.subtasks.where((item) => item.completed).length}/${task.subtasks.length}',
+                            style: TextStyle(
+                              fontSize: 10,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
-                ],
+                      if (task.minutes != null && constraints.maxWidth >= 130)
+                        Padding(
+                          padding: const EdgeInsets.only(left: 5),
+                          child: Text(
+                            '${_timeLabel(task.minutes!)}${task.durationMinutes == null || constraints.maxWidth < 190 ? '' : ' · ${task.durationMinutes}m'}',
+                            style: TextStyle(
+                              fontSize: 10,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),
         ),
-      ),
-    ),
+      );
+    },
   );
 
   String _timeLabel(int minutes) =>

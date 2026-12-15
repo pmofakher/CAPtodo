@@ -7,6 +7,14 @@ class SyncPage extends StatelessWidget {
   const SyncPage({super.key, required this.controller});
   final SyncController controller;
 
+  Future<void> connectAndSync(BuildContext context) async {
+    if (controller.busy) return;
+    if (controller.drive.account == null) await controller.connect();
+    if (context.mounted && controller.drive.account != null) {
+      await _sync(context);
+    }
+  }
+
   Future<void> _sync(BuildContext context) => controller.synchronize(
     resolve: (versions) async {
       if (!context.mounted) return null;

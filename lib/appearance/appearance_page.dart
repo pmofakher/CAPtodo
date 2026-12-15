@@ -15,7 +15,7 @@ class AppearancePage extends StatelessWidget {
       child: ListView(
         padding: const EdgeInsets.all(24),
         children: [
-          Text('رنگ و ظاهر', style: Theme.of(context).textTheme.headlineMedium),
+          Text('تنظیمات', style: Theme.of(context).textTheme.headlineMedium),
           const SizedBox(height: 8),
           const Text('رنگی که به روزت می‌آید را انتخاب کن.'),
           const SizedBox(height: 20),

@@ -204,3 +204,19 @@ If Google reports **Access blocked / 403** while the app is in Testing, the proj
 owner must add the signing-in Gmail in **Google Auth Platform → Audience → Test
 users**. This Cloud Console allowlist cannot be changed by installing another app
 build. See [Google setup](docs/GOOGLE_DRIVE_SETUP.md).
+
+## Calendar and task improvements (0.0.10)
+
+- Display 2–6 weeks; Today resets to three weeks with the current week centered.
+- Optional / normal / important / vital priorities (اختیاری / عادی / مهم / حیاتی).
+- Editable checkbox subtasks in every task; schema 4 reads legacy schemas 1–3.
+- Drag to move; hold Alt from drag start through drop to copy. Ctrl selects groups.
+- Contextual future abandonment, deletion, and gray struck-through terminal tasks.
+- Month-start labels and English weekdays in Gregorian mode; single calendar day number.
+- Bottom settings/shortcuts/sync navigation; direct sync button below branding.
+- Daily-advice card refresh fetches the feed while retaining today's selection.
+
+macOS universal release builds run in GitHub Actions on a Mac host; menu-bar
+background operation, sound notifications and guarded full exit have native macOS
+support. See [Mac build and distribution notes](docs/MACOS_BUILD.md). The testing
+artifact is ad-hoc signed; Apple notarization is a separate release step.

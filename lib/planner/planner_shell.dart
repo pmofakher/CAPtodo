@@ -13,6 +13,7 @@ import 'advice_page.dart';
 import 'shortcuts_page.dart';
 import 'public_advice.dart';
 import '../sync/google_drive_store.dart';
+import '../sync/cloud_snapshot.dart';
 import '../sync/sync_controller.dart';
 import '../sync/sync_page.dart';
 
@@ -23,12 +24,16 @@ class PlannerShell extends StatefulWidget {
     this.delivery,
     this.today,
     this.publicAdvice,
+    this.drive,
+    this.syncPreferences,
   });
 
   final CalendarStorage? storage;
   final ReminderDelivery? delivery;
   final DateTime? today;
   final PublicAdvice? publicAdvice;
+  final CloudDrive? drive;
+  final SyncPreferences? syncPreferences;
 
   @override
   State<PlannerShell> createState() => _PlannerShellState();
@@ -41,8 +46,12 @@ class _PlannerShellState extends State<PlannerShell>
   );
   late final _delivery = widget.delivery ?? DesktopBridge();
   late final _reminders = ReminderEngine(_controller, _delivery);
-  late final _drive = GoogleDriveStore();
-  late final _sync = SyncController(_controller, _drive);
+  late final CloudDrive _drive = widget.drive ?? GoogleDriveStore();
+  late final _sync = SyncController(
+    _controller,
+    _drive,
+    preferences: widget.syncPreferences,
+  );
   late final _publicAdvice = widget.publicAdvice ?? PublicAdvice();
   bool _loading = true;
   bool _exiting = false;
@@ -139,7 +148,10 @@ class _PlannerShellState extends State<PlannerShell>
     _reminders.dispose();
     _sync.dispose();
     if (widget.publicAdvice == null) _publicAdvice.dispose();
-    _drive.session.dispose();
+    if (widget.drive == null) {
+      final drive = _drive;
+      if (drive is GoogleDriveStore) drive.session.dispose();
+    }
     if (_delivery case final DesktopBridge bridge) bridge.dispose();
     _controller.dispose();
     super.dispose();
@@ -149,13 +161,13 @@ class _PlannerShellState extends State<PlannerShell>
     (Icons.calendar_month_rounded, '\u062a\u0642\u0648\u06cc\u0645'),
     (Icons.medication_rounded, '\u062f\u0627\u0631\u0648\u0647\u0627'),
     (Icons.repeat_rounded, '\u0631\u0648\u062a\u06cc\u0646\u200c\u0647\u0627'),
-    (Icons.sync_rounded, '\u0633\u06cc\u0646\u06a9'),
+    (Icons.sync_rounded, 'سینک (همگام‌سازی)'),
     (
       Icons.keyboard_rounded,
       '\u0645\u06cc\u0627\u0646\u200c\u0628\u0631\u0647\u0627',
     ),
     (Icons.format_quote_rounded, 'پند روز'),
-    (Icons.palette_outlined, 'رنگ و ظاهر'),
+    (Icons.settings_outlined, 'تنظیمات'),
   ];
 
   void _moreSections(BuildContext context) {
@@ -165,7 +177,7 @@ class _PlannerShellState extends State<PlannerShell>
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            for (var i = 3; i < _sections.length; i++)
+            for (final i in [6, 4, 3])
               ListTile(
                 leading: Icon(
                   _sections[i].$1,
@@ -188,64 +200,114 @@ class _PlannerShellState extends State<PlannerShell>
     );
   }
 
+  Future<void> _quickSync(BuildContext context) async {
+    if (!_drive.configured) {
+      setState(() => _section = 3);
+      return;
+    }
+    await SyncPage(controller: _sync).connectAndSync(context);
+    if (context.mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(_sync.error ?? _sync.message)));
+    }
+  }
+
   Widget _sidebar(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    Widget navigation(int i) => ListTile(
+      key: ValueKey('nav-$i'),
+      dense: true,
+      leading: Icon(_sections[i].$1, color: scheme.onTertiary, size: 21),
+      title: Text(
+        _sections[i].$2,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(color: scheme.onTertiary, fontSize: 13),
+      ),
+      selected: _section == i,
+      selectedTileColor: scheme.onTertiary.withValues(alpha: .16),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      onTap: () => setState(() => _section = i),
+    );
     return SizedBox(
       width: 220,
       child: Material(
-        color: Theme.of(context).colorScheme.tertiary,
-        child: ListView(
-          padding: const EdgeInsets.all(12),
+        color: scheme.tertiary,
+        child: Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.only(top: 10, bottom: 20),
-              child: Row(
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(12, 16, 12, 8),
                 children: [
-                  Image.asset(
-                    'logos/cap-todo-emblem.png',
-                    width: 44,
-                    height: 44,
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Row(
+                      children: [
+                        Image.asset(
+                          'logos/cap-todo-emblem.png',
+                          width: 44,
+                          height: 44,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            'CAP ToDo',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: scheme.onTertiary,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 20,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      'CAP ToDo',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.onTertiary,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 20,
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      key: const Key('quick-sync'),
+                      style: TextButton.styleFrom(
+                        foregroundColor: scheme.onTertiary,
+                      ),
+                      onPressed: _sync.busy ? null : () => _quickSync(context),
+                      icon: _sync.busy
+                          ? SizedBox(
+                              width: 17,
+                              height: 17,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: scheme.onTertiary,
+                              ),
+                            )
+                          : const Icon(Icons.sync_rounded, size: 19),
+                      label: const Text(
+                        'همگام‌سازی',
+                        style: TextStyle(fontSize: 12),
                       ),
                     ),
+                  ),
+                  const SizedBox(height: 8),
+                  for (final index in [0, 1, 2]) navigation(index),
+                  const SizedBox(height: 16),
+                  AdviceCard(
+                    text: _publicAdvice.currentMessage,
+                    onOpen: () => setState(() => _section = 5),
+                    onRefresh: _publicAdvice.refresh,
+                    refreshing: _publicAdvice.busy,
                   ),
                 ],
               ),
             ),
-            for (var i = 0; i < _sections.length; i++)
-              ListTile(
-                key: ValueKey('nav-$i'),
-                leading: Icon(
-                  _sections[i].$1,
-                  color: Theme.of(context).colorScheme.onTertiary,
-                ),
-                title: Text(
-                  _sections[i].$2,
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.onTertiary,
-                  ),
-                ),
-                selected: _section == i,
-                selectedTileColor: Theme.of(context).colorScheme.onTertiary
-                    .withValues(alpha: .16),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                onTap: () => setState(() => _section = i),
+            Divider(color: scheme.onTertiary.withValues(alpha: .18), height: 1),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
+              child: Column(
+                children: [
+                  for (final index in [6, 4, 3]) navigation(index),
+                ],
               ),
-            const SizedBox(height: 20),
-            AdviceCard(
-              text: _publicAdvice.currentMessage,
-              onOpen: () => setState(() => _section = 5),
             ),
           ],
         ),

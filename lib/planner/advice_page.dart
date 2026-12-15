@@ -238,9 +238,17 @@ class _AdviceEditorState extends State<_AdviceEditor> {
 }
 
 class AdviceCard extends StatelessWidget {
-  const AdviceCard({super.key, required this.text, required this.onOpen});
+  const AdviceCard({
+    super.key,
+    required this.text,
+    required this.onOpen,
+    required this.onRefresh,
+    this.refreshing = false,
+  });
   final String? text;
   final VoidCallback onOpen;
+  final VoidCallback onRefresh;
+  final bool refreshing;
   @override
   Widget build(BuildContext context) => AspectRatio(
     aspectRatio: 1,
@@ -252,24 +260,51 @@ class AdviceCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Icon(
-              Icons.format_quote_rounded,
-              color: Theme.of(context).colorScheme.secondary,
-              size: 23,
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Icon(
+                  Icons.format_quote_rounded,
+                  color: Theme.of(context).colorScheme.secondary,
+                  size: 23,
+                ),
+                SizedBox(
+                  width: 28,
+                  height: 28,
+                  child: refreshing
+                      ? Padding(
+                          padding: const EdgeInsets.all(6),
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Theme.of(context).colorScheme.secondary,
+                          ),
+                        )
+                      : IconButton(
+                          key: const Key('refresh-advice'),
+                          tooltip: 'دریافت متن‌های تازه',
+                          padding: EdgeInsets.zero,
+                          icon: const Icon(Icons.refresh_rounded, size: 18),
+                          onPressed: onRefresh,
+                        ),
+                ),
+              ],
             ),
             const SizedBox(height: 6),
             Expanded(
-              child: Align(
-                alignment: Alignment.centerRight,
-                child: Text(
-                  text ?? 'پند امروز اینجا همراهت است.',
-                  textDirection: TextDirection.rtl,
-                  maxLines: 5,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 12,
-                    height: 1.65,
-                    color: Theme.of(context).colorScheme.onSecondaryContainer,
+              child: InkWell(
+                onTap: onOpen,
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    text ?? 'پند امروز اینجا همراهت است.',
+                    textDirection: TextDirection.rtl,
+                    maxLines: 5,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12,
+                      height: 1.65,
+                      color: Theme.of(context).colorScheme.onSecondaryContainer,
+                    ),
                   ),
                 ),
               ),
@@ -277,14 +312,11 @@ class AdviceCard extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                InkWell(
-                  onTap: onOpen,
-                  child: Text(
-                    'پند روز',
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: Theme.of(context).colorScheme.onSecondaryContainer,
-                    ),
+                Text(
+                  'پند روز',
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: Theme.of(context).colorScheme.onSecondaryContainer,
                   ),
                 ),
                 const Tooltip(

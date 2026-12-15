@@ -241,7 +241,9 @@ void main() {
     },
   );
 
-  testWidgets('drag without Alt leaves tasks untouched', (tester) async {
+  testWidgets('drag without Alt moves the same task to the destination day', (
+    tester,
+  ) async {
     final storage = TestStorage(CalendarData(tasks: [task('a', 13)]));
     await open(tester, storage);
     final gesture = await startDrag(tester, 'a');
@@ -249,7 +251,7 @@ void main() {
     await gesture.up();
     await tester.pumpAndSettle();
     expect(storage.data.tasks.length, 1);
-    expect(dateKey(storage.data.tasks.single.date), '2026-12-13');
+    expect(dateKey(storage.data.tasks.single.date), '2026-12-16');
     expect(find.byType(AlertDialog), findsNothing);
   });
 

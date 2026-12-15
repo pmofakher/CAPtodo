@@ -48,7 +48,7 @@ void main() {
       expect(restored.completed, status == TaskStatus.done);
       expect(restored.reminderMinutes, 10);
     }
-    expect(taskPriorityLabels, ['معمولی', 'کمی مهم', 'مهم', 'خیلی مهم']);
+    expect(taskPriorityLabels, ['اختیاری', 'عادی', 'مهم', 'حیاتی']);
   });
 
   test('task lead reminders cross midnight, skip done/cancelled, and rearm after rescheduling', () async {
@@ -191,7 +191,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('ویرایش تسک'), findsOneWidget);
       await tester.enterText(find.byKey(const Key('task-title')), 'Updated');
-      await tester.tap(find.text('خیلی مهم'));
+      await tester.tap(find.text('حیاتی'));
       await tester.tap(find.byKey(const Key('task-calendar-button')));
       await tester.pumpAndSettle();
       expect(find.byType(TaskDatePicker), findsOneWidget);

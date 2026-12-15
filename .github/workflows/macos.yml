@@ -1,0 +1,58 @@
+name: Build macOS
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: subosito/flutter-action@835556bdbcaad4a6dc140fd68af2662b10a53df4 # v2
+        with:
+          flutter-version: '3.47.9'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+      - name: Configure desktop sign-in
+        env:
+          CAPTODO_GOOGLE_OAUTH_JSON: ${{ secrets.CAPTODO_GOOGLE_OAUTH_JSON }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          value = json.loads(os.environ['CAPTODO_GOOGLE_OAUTH_JSON'])
+          Path('config/google_oauth.json').write_text(json.dumps(value), encoding='utf-8')
+          PY
+      - name: Build universal macOS application
+        run: flutter build macos --release --dart-define-from-file=config/google_oauth.json
+      - name: Verify and package
+        shell: bash
+        run: |
+          app='build/macos/Build/Products/Release/CAP ToDo.app'
+          test -d "$app"
+          lipo -verify_arch arm64 x86_64 "$app/Contents/MacOS/CAP ToDo"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          version=$(sed -n 's/^version: \([^+]*\).*/\1/p' pubspec.yaml)
+          mkdir -p build/macos-package
+          ditto -c -k --sequesterRsrc --keepParent "$app" "build/macos-package/CAP-ToDo-${version}-macOS-universal.zip"
+          cp docs/MACOS_BUILD.md build/macos-package/READ-ME.md
+          shasum -a 256 build/macos-package/*.zip > build/macos-package/SHA256SUMS.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: CAP-ToDo-macOS-universal
+          path: build/macos-package/*
+          if-no-files-found: error
+          retention-days: 30

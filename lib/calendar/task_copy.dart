@@ -52,6 +52,13 @@ List<CalendarTask> duplicateTasks(
       date: bundle.destinationFor(source, target),
       title: source.title,
       notes: source.notes,
+      subtasks: [
+        for (var index = 0; index < source.subtasks.length; index++)
+          source.subtasks[index].copyWith(
+            id: '$id:sub:$index',
+            completed: false,
+          ),
+      ],
       minutes: source.minutes,
       color: source.color,
       reminderMinutes: source.reminderMinutes,
@@ -59,4 +66,19 @@ List<CalendarTask> duplicateTasks(
       completed: false,
     );
   }).toList();
+}
+
+List<CalendarTask> moveTasks(
+  List<CalendarTask> tasks,
+  TaskCopyBundle bundle,
+  DateTime target,
+) {
+  final ids = bundle.tasks.map((item) => item.id).toSet();
+  return tasks
+      .map(
+        (item) => ids.contains(item.id)
+            ? item.copyWith(date: bundle.destinationFor(item, target))
+            : item,
+      )
+      .toList();
 }

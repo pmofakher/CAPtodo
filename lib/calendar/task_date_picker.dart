@@ -125,8 +125,10 @@ class _TaskDatePickerState extends State<TaskDatePicker> {
                           (i) => Expanded(
                             child: Center(
                               child: Text(
-                                weekdayNames[(widget.firstWeekday - 1 + i) % 7 +
-                                    1]!,
+                                weekdayLabel(
+                                  (widget.firstWeekday - 1 + i) % 7 + 1,
+                                  widget.jalali,
+                                ),
                                 style: const TextStyle(fontSize: 10),
                               ),
                             ),
