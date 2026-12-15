@@ -1,7 +1,7 @@
 # CAP ToDo برای مک / macOS build
 
 خروجی `.app` از همان کد مشترک Flutter ساخته می‌شود. در GitHub Actions، گردش کار
-**Build macOS** نسخه Release را روی macOS 15 با Flutter 3.47.9 می‌سازد، تست‌ها را
+**Build macOS** نسخه Release را روی runner مک Intel با macOS 15 و Flutter 3.47.9 می‌سازد، تست‌ها را
 اجرا می‌کند و وجود هر دو معماری Apple Silicon و Intel و امضای محلی را بررسی می‌کند.
 خروجی در artifact با نام `CAP-ToDo-macOS-universal` قرار می‌گیرد؛ ZIP داخل آن،
 خود پوشه `CAP ToDo.app` را با ساختار و مجوزهای مک نگه می‌دارد.

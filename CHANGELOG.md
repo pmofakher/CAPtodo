@@ -1,5 +1,15 @@
 # CAP ToDo — گزارش تغییرات / Changelog
 
+## 0.0.11+11 — 2026-12-16
+
+- فارسی: پس از باقی‌ماندن ساخت در صف تخصیص runner، میزبان CI مک به
+  `macos-15-intel` تغییر کرد. خروجی همچنان universal است و وجود هر دو معماری
+  و امضای محلی بررسی می‌شود؛ رفتار برنامه و قابلیت‌های نسخه 0.0.10 حفظ شدند.
+- English: Switched the macOS CI host to macos-15-intel after the ARM runner stayed
+  queued. The release remains universal with arm64/x86_64 and signature verification;
+  application behavior is unchanged from 0.0.10. Prior local analysis and all 65
+  tests pass; this commit's macOS build status is recorded in its workflow run.
+
 ## 0.0.10+10 — 2026-12-16
 
 - فارسی: نمایش ۲ تا ۶ هفته و دکمه امروز با هفته جاری در وسط نمای سه‌هفته‌ای اضافه
