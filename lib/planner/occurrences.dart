@@ -24,7 +24,7 @@ List<CalendarTask> entriesOn(
           date: dateOnly(date),
           title: medicine.name,
           minutes: medicine.times[slot],
-          color: 2,
+          color: 3,
           completed: completed,
           kind: EntryKind.medication,
           sourceId: medicine.id,

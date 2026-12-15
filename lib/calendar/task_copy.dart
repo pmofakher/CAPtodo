@@ -54,6 +54,7 @@ List<CalendarTask> duplicateTasks(
       notes: source.notes,
       minutes: source.minutes,
       color: source.color,
+      reminderMinutes: source.reminderMinutes,
       // A new task starts unchecked even when the source was completed.
       completed: false,
     );

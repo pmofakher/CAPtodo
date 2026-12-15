@@ -25,6 +25,9 @@ English changelog entry. See `AGENTS.md` for the repository workflow.
 - `lib/planner/`: shared medication/routine models, occurrence expansion, sidebar,
   forms, tables, and application state.
 - `lib/reminders/`: reminder scheduling and the desktop delivery interface.
+- `lib/sync/`: Google OAuth, immutable Drive snapshots, checksum validation, and conflict handling.
+- `assets/public_advice.json`: author text published to all users.
+- `estedad fonts/`: bundled Estedad font weights.
 - `pubspec.yaml`: shared package dependencies and asset declarations.
 
 Keep shared UI, models, storage logic, and services in `lib/`. Put native code
@@ -40,6 +43,15 @@ plugins supporting all target platforms.
 - Jalali and Gregorian dates shown together; choose the primary calendar in settings.
 - Configurable first weekday, defaulting to Saturday.
 - Click a day to create a task with title, optional notes/time, and a color.
+- Click an ordinary task to edit it. The calendar button opens a smooth dual-date
+  month picker with hour/minute controls, using the configured first weekday.
+- Priorities are neutral (normal), blue (slightly important), yellow (important),
+  and red (very important). Existing task colors migrate by meaning.
+- Task outcomes are check (done), X (abandoned), and circle (another time), with
+  an initial pending state. Choose them in the editor or via right-click. Choosing
+  another time opens the calendar/time picker; cancelling leaves the task intact.
+- Timed tasks can remind at the scheduled time or 5/10/15/30/60/1440 minutes before;
+  reminders can also be disabled. Completed/abandoned tasks do not notify.
 - Check tasks off in the grid. Overflow opens the full day's task list.
 - Ctrl-click ordinary task tiles to select/deselect a group. Selection is outlined
   and retained across weeks; Escape or the clear-selection button clears it.
@@ -58,8 +70,8 @@ plugins supporting all target platforms.
   application-support directory. Writes are serialized and use a temporary file
   before replacement. Read errors preserve existing data; failed writes offer retry.
 
-Calendar UI, models, and storage live in `lib/calendar/`. Data is local to this
-device; synchronization, editing/deleting tasks, and installers are not implemented.
+Calendar UI, models, and storage live in `lib/calendar/`. Data stays local unless
+the user connects Google Drive and syncs. Task deletion and installers are not implemented.
 Generated application identifiers still use `com.example.captodo`; select
 production identifiers before publishing.
 
@@ -77,7 +89,7 @@ production identifiers before publishing.
 - The calendar's three-dot menu switches between tasks (including medications) and
   tasks plus routines. This preference persists and does not disable reminders.
 - Both sections support reminder toggles, pausing, and confirmed deletion.
-- Storage schema 2 retains schema 1 tasks and settings on load. Occurrences are
+- Storage schema 3 retains schema 1/2 tasks and settings on load. Occurrences are
   generated from definitions, avoiding duplicate stored calendar tasks.
 
 ## Windows reminders and background operation
@@ -106,6 +118,30 @@ The shared scheduling/UI/storage behavior is covered by automated tests using a
 fake delivery endpoint. Native tray behavior and actual sound still require a
 Windows build and manual verification. The local Visual Studio Build Tools install
 is currently incomplete, so native compilation has not been verified.
+
+## Sync, shortcuts, public advice, and typography
+
+The left sidebar includes Google Drive sync, a plain-language shortcut guide,
+and the author's public advice. The advice card is square and shows up to five
+lines, with a next-message action. Public text comes from the same GitHub HTTPS
+feed for all users, is cached for offline use, and is separate from private user
+data. Author drafts require an author-mode build; publishing is controlled by
+GitHub repository permissions. See [publishing instructions](docs/PUBLISH_ADVICE.md).
+
+Drive sync uses `appDataFolder`, SHA-256 integrity hashes, immutable versions,
+conflict selection, and a local backup before cloud restore. It does not silently
+merge conflicting records or encrypt snapshot contents. Desktop login uses the
+system browser with loopback/state/PKCE; mobile uses the native Google SDK.
+Credentials use OS secure storage. OAuth clients have not been created, so the
+unconfigured build disables login. See [Google setup](docs/GOOGLE_DRIVE_SETUP.md)
+for the same-project desktop/mobile clients and device-to-device test steps.
+Real Google sign-in/restore and native platform builds remain unverified.
+
+The whole Flutter UI uses Estedad, with text weights 400/500, section headings
+600/700, and heavier branding weights. Missing 400/500/600 TTFs were generated
+from the supplied variable WOFF2 using `tool/generate_fonts.py`; native builds
+use the committed font files without requiring Python. Reminder times follow
+each device's local wall clock.
 
 ## Development
 

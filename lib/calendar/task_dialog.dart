@@ -1,19 +1,40 @@
 import 'package:flutter/material.dart';
 
 import 'calendar_models.dart';
+import 'task_date_picker.dart';
 
 const taskColors = [
-  Color(0xFFFFD477),
+  Color(0xFFD8DCE3),
   Color(0xFF98AFFF),
+  Color(0xFFFFD477),
   Color(0xFFF19AA4),
-  Color(0xFFBFC3CA),
 ];
+const taskPriorityLabels = ['معمولی', 'کمی مهم', 'مهم', 'خیلی مهم'];
+const taskStatusLabels = <TaskStatus, String>{
+  TaskStatus.pending: 'در انتظار',
+  TaskStatus.done: 'انجام شد',
+  TaskStatus.cancelled: 'انجام نشد',
+  TaskStatus.deferred: 'زمان دیگر',
+};
+IconData statusIcon(TaskStatus status) => switch (status) {
+  TaskStatus.pending => Icons.check_box_outline_blank,
+  TaskStatus.done => Icons.check,
+  TaskStatus.cancelled => Icons.close,
+  TaskStatus.deferred => Icons.radio_button_unchecked,
+};
 
 class TaskDialog extends StatefulWidget {
-  const TaskDialog({super.key, required this.date, required this.jalali});
-
+  const TaskDialog({
+    super.key,
+    required this.date,
+    required this.jalali,
+    this.task,
+    this.firstWeekday = 6,
+  });
   final DateTime date;
   final bool jalali;
+  final CalendarTask? task;
+  final int firstWeekday;
 
   @override
   State<TaskDialog> createState() => _TaskDialogState();
@@ -21,10 +42,13 @@ class TaskDialog extends StatefulWidget {
 
 class _TaskDialogState extends State<TaskDialog> {
   final _form = GlobalKey<FormState>();
-  final _title = TextEditingController();
-  final _notes = TextEditingController();
-  TimeOfDay? _time;
-  int _color = 0;
+  late final _title = TextEditingController(text: widget.task?.title ?? '');
+  late final _notes = TextEditingController(text: widget.task?.notes ?? '');
+  late DateTime _date = widget.task?.date ?? widget.date;
+  late int? _minutes = widget.task?.minutes;
+  late int? _reminder = widget.task == null ? 10 : widget.task!.reminderMinutes;
+  late int _color = widget.task?.color ?? 0;
+  late TaskStatus _status = widget.task?.status ?? TaskStatus.pending;
 
   @override
   void dispose() {
@@ -33,17 +57,36 @@ class _TaskDialogState extends State<TaskDialog> {
     super.dispose();
   }
 
+  Future<bool> _pickDate() async {
+    final result = await pickTaskSchedule(
+      context,
+      date: _date,
+      jalali: widget.jalali,
+      minutes: _minutes,
+      firstWeekday: widget.firstWeekday,
+    );
+    if (result == null || !mounted) return false;
+    setState(() {
+      if (_minutes == null && _reminder == null) _reminder = 10;
+      _date = result.date;
+      _minutes = result.minutes;
+    });
+    return true;
+  }
+
   void _submit() {
     if (!_form.currentState!.validate()) return;
     Navigator.pop(
       context,
       CalendarTask(
-        id: DateTime.now().microsecondsSinceEpoch.toString(),
-        date: widget.date,
+        id: widget.task?.id ?? DateTime.now().microsecondsSinceEpoch.toString(),
+        date: _date,
         title: _title.text.trim(),
         notes: _notes.text.trim(),
-        minutes: _time == null ? null : _time!.hour * 60 + _time!.minute,
+        minutes: _minutes,
         color: _color,
+        status: _status,
+        reminderMinutes: _minutes == null ? null : _reminder,
       ),
     );
   }
@@ -52,9 +95,9 @@ class _TaskDialogState extends State<TaskDialog> {
   Widget build(BuildContext context) => Directionality(
     textDirection: TextDirection.rtl,
     child: AlertDialog(
-      title: const Text('تسک جدید'),
+      title: Text(widget.task == null ? 'تسک جدید' : 'ویرایش تسک'),
       content: SizedBox(
-        width: 420,
+        width: 460,
         child: SingleChildScrollView(
           child: Form(
             key: _form,
@@ -62,13 +105,12 @@ class _TaskDialogState extends State<TaskDialog> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(fullDateLabel(widget.date, widget.jalali)),
-                const SizedBox(height: 4),
+                Text(fullDateLabel(_date, widget.jalali)),
                 Text(
-                  fullDateLabel(widget.date, !widget.jalali),
+                  fullDateLabel(_date, !widget.jalali),
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 18),
                 TextFormField(
                   key: const Key('task-title'),
                   controller: _title,
@@ -80,7 +122,6 @@ class _TaskDialogState extends State<TaskDialog> {
                       : null,
                   onFieldSubmitted: (_) => _submit(),
                 ),
-                const SizedBox(height: 12),
                 TextField(
                   controller: _notes,
                   minLines: 2,
@@ -89,58 +130,96 @@ class _TaskDialogState extends State<TaskDialog> {
                     labelText: 'یادداشت (اختیاری)',
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
                 Row(
                   children: [
                     Expanded(
                       child: OutlinedButton.icon(
-                        icon: const Icon(Icons.schedule_rounded),
-                        label: Text(_time?.format(context) ?? 'ساعت (اختیاری)'),
-                        onPressed: () async {
-                          final result = await showTimePicker(
-                            context: context,
-                            initialTime: _time ?? TimeOfDay.now(),
-                          );
-                          if (result != null && mounted) {
-                            setState(() => _time = result);
-                          }
-                        },
+                        key: const Key('task-calendar-button'),
+                        icon: const Icon(Icons.calendar_month_rounded),
+                        label: Text(
+                          _minutes == null
+                              ? 'انتخاب روز و ساعت'
+                              : '${fullDateLabel(_date, widget.jalali)} · ${(_minutes! ~/ 60).toString().padLeft(2, '0')}:${(_minutes! % 60).toString().padLeft(2, '0')}',
+                        ),
+                        onPressed: _pickDate,
                       ),
                     ),
-                    if (_time != null)
+                    if (_minutes != null)
                       IconButton(
                         tooltip: 'حذف ساعت',
                         icon: const Icon(Icons.close),
-                        onPressed: () => setState(() => _time = null),
+                        onPressed: () => setState(() => _minutes = null),
                       ),
                   ],
                 ),
-                const SizedBox(height: 16),
-                const Text('رنگ تسک'),
-                const SizedBox(height: 8),
+                if (_minutes != null) ...[
+                  const SizedBox(height: 10),
+                  DropdownButtonFormField<int>(
+                    key: ValueKey('task-reminder-$_reminder'),
+                    initialValue: _reminder ?? -1,
+                    decoration: const InputDecoration(
+                      labelText: 'یادآوری پیش از انجام',
+                    ),
+                    items: const [
+                      DropdownMenuItem(value: -1, child: Text('بدون یادآوری')),
+                      DropdownMenuItem(value: 0, child: Text('سر ساعت')),
+                      DropdownMenuItem(value: 5, child: Text('۵ دقیقه قبل')),
+                      DropdownMenuItem(value: 10, child: Text('۱۰ دقیقه قبل')),
+                      DropdownMenuItem(value: 15, child: Text('۱۵ دقیقه قبل')),
+                      DropdownMenuItem(value: 30, child: Text('۳۰ دقیقه قبل')),
+                      DropdownMenuItem(value: 60, child: Text('یک ساعت قبل')),
+                      DropdownMenuItem(value: 1440, child: Text('یک روز قبل')),
+                    ],
+                    onChanged: (value) =>
+                        setState(() => _reminder = value == -1 ? null : value),
+                  ),
+                ],
+                const SizedBox(height: 18),
+                const Text(
+                  'اهمیت تسک',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
                 Wrap(
-                  spacing: 10,
+                  spacing: 8,
+                  runSpacing: 4,
                   children: List.generate(
-                    taskColors.length,
-                    (index) => Semantics(
-                      label: 'رنگ ${index + 1}',
-                      selected: _color == index,
-                      child: InkWell(
-                        onTap: () => setState(() => _color = index),
-                        borderRadius: BorderRadius.circular(24),
-                        child: CircleAvatar(
-                          radius: 19,
-                          backgroundColor: taskColors[index],
-                          child: _color == index
-                              ? const Icon(
-                                  Icons.check,
-                                  color: Color(0xFF30364B),
-                                )
-                              : null,
-                        ),
+                    4,
+                    (index) => ChoiceChip(
+                      avatar: CircleAvatar(
+                        radius: 7,
+                        backgroundColor: taskColors[index],
                       ),
+                      label: Text(taskPriorityLabels[index]),
+                      selected: _color == index,
+                      onSelected: (_) => setState(() => _color = index),
                     ),
                   ),
+                ),
+                const SizedBox(height: 16),
+                const Text(
+                  'وضعیت',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  children: TaskStatus.values
+                      .map(
+                        (status) => ChoiceChip(
+                          avatar: Icon(statusIcon(status), size: 16),
+                          label: Text(taskStatusLabels[status]!),
+                          selected: _status == status,
+                          onSelected: (_) async {
+                            if (status == TaskStatus.deferred &&
+                                !await _pickDate()) {
+                              return;
+                            }
+                            if (mounted) setState(() => _status = status);
+                          },
+                        ),
+                      )
+                      .toList(),
                 ),
               ],
             ),
@@ -152,7 +231,10 @@ class _TaskDialogState extends State<TaskDialog> {
           onPressed: () => Navigator.pop(context),
           child: const Text('انصراف'),
         ),
-        FilledButton(onPressed: _submit, child: const Text('ایجاد تسک')),
+        FilledButton(
+          onPressed: _submit,
+          child: Text(widget.task == null ? 'ایجاد تسک' : 'ذخیره تغییرات'),
+        ),
       ],
     ),
   );

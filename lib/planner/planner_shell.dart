@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 
 import '../calendar/calendar_screen.dart';
@@ -6,13 +8,26 @@ import '../reminders/desktop_bridge.dart';
 import '../reminders/reminder_engine.dart';
 import 'planner_controller.dart';
 import 'schedule_pages.dart';
+import 'advice_page.dart';
+import 'shortcuts_page.dart';
+import 'public_advice.dart';
+import '../sync/google_drive_store.dart';
+import '../sync/sync_controller.dart';
+import '../sync/sync_page.dart';
 
 class PlannerShell extends StatefulWidget {
-  const PlannerShell({super.key, this.storage, this.delivery, this.today});
+  const PlannerShell({
+    super.key,
+    this.storage,
+    this.delivery,
+    this.today,
+    this.publicAdvice,
+  });
 
   final CalendarStorage? storage;
   final ReminderDelivery? delivery;
   final DateTime? today;
+  final PublicAdvice? publicAdvice;
 
   @override
   State<PlannerShell> createState() => _PlannerShellState();
@@ -24,6 +39,10 @@ class _PlannerShellState extends State<PlannerShell> {
   );
   late final _delivery = widget.delivery ?? DesktopBridge();
   late final _reminders = ReminderEngine(_controller, _delivery);
+  late final _drive = GoogleDriveStore();
+  late final _sync = SyncController(_controller, _drive);
+  late final _publicAdvice = widget.publicAdvice ?? PublicAdvice();
+  int _adviceIndex = 0;
   bool _loading = true;
   bool _exiting = false;
   String? _error;
@@ -37,6 +56,7 @@ class _PlannerShellState extends State<PlannerShell> {
       bridge.onTrayUnavailable = _reminders.unavailable;
     }
     _load();
+    _publicAdvice.load();
   }
 
   Future<void> _load() async {
@@ -47,7 +67,10 @@ class _PlannerShellState extends State<PlannerShell> {
     try {
       await _controller.load();
       if (!mounted) return;
-      setState(() => _loading = false);
+      setState(() {
+        _loading = false;
+        _adviceIndex = Random().nextInt(100000);
+      });
       await _reminders.start();
     } catch (_) {
       if (mounted) {
@@ -99,9 +122,108 @@ class _PlannerShellState extends State<PlannerShell> {
   @override
   void dispose() {
     _reminders.dispose();
+    _sync.dispose();
+    if (widget.publicAdvice == null) _publicAdvice.dispose();
+    _drive.session.dispose();
     if (_delivery case final DesktopBridge bridge) bridge.dispose();
     _controller.dispose();
     super.dispose();
+  }
+
+  static const _sections = <(IconData, String)>[
+    (Icons.calendar_month_rounded, '\u062a\u0642\u0648\u06cc\u0645'),
+    (Icons.medication_rounded, '\u062f\u0627\u0631\u0648\u0647\u0627'),
+    (Icons.repeat_rounded, '\u0631\u0648\u062a\u06cc\u0646\u200c\u0647\u0627'),
+    (Icons.sync_rounded, '\u0633\u06cc\u0646\u06a9'),
+    (
+      Icons.keyboard_rounded,
+      '\u0645\u06cc\u0627\u0646\u200c\u0628\u0631\u0647\u0627',
+    ),
+    (
+      Icons.format_quote_rounded,
+      '\u0646\u0635\u06cc\u062d\u062a\u200c\u0647\u0627',
+    ),
+  ];
+
+  void _moreSections() {
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (var i = 3; i < _sections.length; i++)
+              ListTile(
+                leading: Icon(_sections[i].$1),
+                title: Text(_sections[i].$2),
+                onTap: () {
+                  Navigator.pop(context);
+                  setState(() => _section = i);
+                },
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _sidebar() {
+    final advice = _publicAdvice.messages;
+    return SizedBox(
+      width: 220,
+      child: Material(
+        color: const Color(0xFFEEF1F9),
+        child: ListView(
+          padding: const EdgeInsets.all(12),
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 10, bottom: 20),
+              child: Row(
+                children: [
+                  Image.asset(
+                    'logos/Golden Feather Mountain Emblem.png',
+                    width: 44,
+                    height: 44,
+                  ),
+                  const SizedBox(width: 12),
+                  const Expanded(
+                    child: Text(
+                      'CAPtodo',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 20,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            for (var i = 0; i < _sections.length; i++)
+              ListTile(
+                key: ValueKey('nav-$i'),
+                leading: Icon(_sections[i].$1),
+                title: Text(_sections[i].$2),
+                selected: _section == i,
+                selectedTileColor: const Color(0xFFDCE3FA),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                onTap: () => setState(() => _section = i),
+              ),
+            const SizedBox(height: 20),
+            AdviceCard(
+              text: advice.isEmpty
+                  ? null
+                  : advice[_adviceIndex % advice.length],
+              onNext: () => setState(() => _adviceIndex++),
+              onOpen: () => setState(() => _section = 5),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -123,7 +245,12 @@ class _PlannerShellState extends State<PlannerShell> {
       );
     }
     return ListenableBuilder(
-      listenable: Listenable.merge([_controller, _reminders]),
+      listenable: Listenable.merge([
+        _controller,
+        _reminders,
+        _sync,
+        _publicAdvice,
+      ]),
       builder: (context, _) => Scaffold(
         backgroundColor: const Color(0xFFF8F9FD),
         body: SafeArea(
@@ -171,6 +298,12 @@ class _PlannerShellState extends State<PlannerShell> {
                             controller: _controller,
                             medications: false,
                             today: widget.today,
+                          ),
+                          SyncPage(controller: _sync),
+                          const ShortcutsPage(),
+                          AdvicePage(
+                            controller: _controller,
+                            feed: _publicAdvice,
                           ),
                         ],
                       ),
@@ -231,21 +364,23 @@ class _PlannerShellState extends State<PlannerShell> {
                   children: [
                     content,
                     NavigationBar(
-                      selectedIndex: _section,
-                      onDestinationSelected: (value) =>
-                          setState(() => _section = value),
-                      destinations: const [
-                        NavigationDestination(
-                          icon: Icon(Icons.calendar_month_rounded),
-                          label: 'تقویم',
-                        ),
-                        NavigationDestination(
-                          icon: Icon(Icons.medication_rounded),
-                          label: 'داروها',
-                        ),
-                        NavigationDestination(
-                          icon: Icon(Icons.repeat_rounded),
-                          label: 'روتین‌ها',
+                      selectedIndex: _section < 3 ? _section : 3,
+                      onDestinationSelected: (value) {
+                        if (value < 3) {
+                          setState(() => _section = value);
+                        } else {
+                          _moreSections();
+                        }
+                      },
+                      destinations: [
+                        for (var i = 0; i < 3; i++)
+                          NavigationDestination(
+                            icon: Icon(_sections[i].$1),
+                            label: _sections[i].$2,
+                          ),
+                        const NavigationDestination(
+                          icon: Icon(Icons.more_horiz),
+                          label: 'بیشتر',
                         ),
                       ],
                     ),
@@ -254,35 +389,7 @@ class _PlannerShellState extends State<PlannerShell> {
               }
               return Row(
                 children: [
-                  NavigationRail(
-                    backgroundColor: const Color(0xFFEEF1F9),
-                    selectedIndex: _section,
-                    labelType: NavigationRailLabelType.all,
-                    onDestinationSelected: (value) =>
-                        setState(() => _section = value),
-                    leading: Padding(
-                      padding: const EdgeInsets.only(top: 14, bottom: 20),
-                      child: Image.asset(
-                        'logos/Golden Feather Mountain Emblem.png',
-                        width: 44,
-                        height: 44,
-                      ),
-                    ),
-                    destinations: const [
-                      NavigationRailDestination(
-                        icon: Icon(Icons.calendar_month_rounded),
-                        label: Text('تقویم'),
-                      ),
-                      NavigationRailDestination(
-                        icon: Icon(Icons.medication_rounded),
-                        label: Text('داروها'),
-                      ),
-                      NavigationRailDestination(
-                        icon: Icon(Icons.repeat_rounded),
-                        label: Text('روتین‌ها'),
-                      ),
-                    ],
-                  ),
+                  _sidebar(),
                   const VerticalDivider(width: 1),
                   content,
                 ],

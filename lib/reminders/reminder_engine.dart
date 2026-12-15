@@ -37,6 +37,7 @@ class ReminderEngine extends ChangeNotifier {
       if (runTimer) {
         _timer = Timer.periodic(const Duration(seconds: 1), (_) => tick());
       }
+
       _changed();
       await tick();
     } catch (_) {
@@ -115,11 +116,29 @@ class ReminderEngine extends ChangeNotifier {
           }
         }
       }
+      for (final task in controller.data.tasks) {
+        final at = task.reminderAt;
+        if (at == null ||
+            task.status == TaskStatus.done ||
+            task.status == TaskStatus.cancelled) {
+          continue;
+        }
+        // A task added after its lead-time boundary still gets one warning
+        // while its execution time is in the future.
+        final stillUpcoming = task.scheduledAt!.isAfter(now);
+        if ((!at.isBefore(from) || stillUpcoming) &&
+            !at.isAfter(now) &&
+            !controller.data.deliveredReminders.containsKey(task.reminderKey)) {
+          due.add(task);
+        }
+      }
       // One native notification per tick: simultaneous doses cannot overwrite
       // each other's balloon in Windows' single notification-area slot.
       if (due.isNotEmpty) {
         final title = due.length == 1
-            ? due.single.kind == EntryKind.medication
+            ? due.single.kind == EntryKind.task
+                  ? 'یادآوری تسک'
+                  : due.single.kind == EntryKind.medication
                   ? 'یادآوری دارو'
                   : 'یادآوری روتین'
             : '${due.length} یادآوری CAPtodo';
@@ -127,7 +146,7 @@ class ReminderEngine extends ChangeNotifier {
             .take(3)
             .map(
               (entry) =>
-                  '${entry.title} — ${clockLabel(entry.minutes!)}${entry.durationMinutes == null ? '' : ' (${entry.durationMinutes} دقیقه)'}',
+                  '${entry.title} — ${entry.kind == EntryKind.task ? '${fullDateLabel(entry.date, controller.data.jalali)} · ' : ''}${clockLabel(entry.minutes!)}${entry.durationMinutes == null ? '' : ' (${entry.durationMinutes} دقیقه)'}',
             )
             .join('\n');
         await delivery.show(
@@ -144,7 +163,10 @@ class ReminderEngine extends ChangeNotifier {
                         .isBefore(now.subtract(const Duration(days: 14))),
               );
         for (final entry in due) {
-          receipts[entry.id] = now.toIso8601String();
+          receipts[entry.kind == EntryKind.task
+              ? entry.reminderKey
+              : entry.id] = now
+              .toIso8601String();
         }
         await controller.save(
           controller.data.copyWith(deliveredReminders: receipts),

@@ -10,7 +10,11 @@ abstract class CalendarStorage {
   Future<void> save(CalendarData data);
 }
 
-class FileCalendarStorage implements CalendarStorage {
+abstract interface class CalendarBackupStorage {
+  Future<void> backup(CalendarData data);
+}
+
+class FileCalendarStorage implements CalendarStorage, CalendarBackupStorage {
   FileCalendarStorage({this.directory});
 
   final Directory? directory;
@@ -21,6 +25,16 @@ class FileCalendarStorage implements CalendarStorage {
     final folder = Directory('${root.path}/CAPtodo');
     await folder.create(recursive: true);
     return File('${folder.path}/calendar.json');
+  }
+
+  @override
+  Future<void> backup(CalendarData data) async {
+    final file = await _file();
+    final folder = Directory('${file.parent.path}/backups');
+    await folder.create(recursive: true);
+    await File(
+      '${folder.path}/calendar-${DateTime.now().microsecondsSinceEpoch}.json',
+    ).writeAsString(jsonEncode(data.toJson()), flush: true);
   }
 
   @override

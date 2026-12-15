@@ -4,6 +4,16 @@ import '../planner/recurring_models.dart';
 
 enum EntryKind { task, medication, routine }
 
+enum TaskStatus { pending, done, cancelled, deferred }
+
+int? readTaskNumber(Object? value, int maximum) {
+  if (value == null) return null;
+  if (value is! int || value < 0 || value > maximum) {
+    throw const FormatException('Invalid task time');
+  }
+  return value;
+}
+
 DateTime dateOnly(DateTime value) =>
     DateTime(value.year, value.month, value.day);
 
@@ -68,13 +78,15 @@ class CalendarTask {
     this.notes = '',
     this.minutes,
     this.color = 0,
-    this.completed = false,
+    bool completed = false,
+    TaskStatus? status,
+    this.reminderMinutes,
     this.kind = EntryKind.task,
     this.sourceId,
     this.occurrenceIndex,
     this.durationMinutes,
     this.icon,
-  });
+  }) : status = status ?? (completed ? TaskStatus.done : TaskStatus.pending);
 
   final String id;
   final DateTime date;
@@ -82,27 +94,60 @@ class CalendarTask {
   final String notes;
   final int? minutes;
   final int color;
-  final bool completed;
+  final TaskStatus status;
+  bool get completed => status == TaskStatus.done;
+  final int? reminderMinutes;
   final EntryKind kind;
   final String? sourceId;
   final int? occurrenceIndex;
   final int? durationMinutes;
   final String? icon;
 
-  CalendarTask toggle() => CalendarTask(
+  DateTime? get scheduledAt => minutes == null
+      ? null
+      : DateTime(
+          date.year,
+          date.month,
+          date.day,
+          minutes! ~/ 60,
+          minutes! % 60,
+        );
+  DateTime? get reminderAt => scheduledAt == null || reminderMinutes == null
+      ? null
+      : scheduledAt!.subtract(Duration(minutes: reminderMinutes!));
+  String get reminderKey =>
+      'task:$id:${scheduledAt?.toIso8601String()}:$reminderMinutes';
+
+  CalendarTask copyWith({
+    DateTime? date,
+    String? title,
+    String? notes,
+    int? minutes,
+    bool clearTime = false,
+    int? color,
+    TaskStatus? status,
+    int? reminderMinutes,
+    bool clearReminder = false,
+  }) => CalendarTask(
     id: id,
-    date: date,
-    title: title,
-    notes: notes,
-    minutes: minutes,
-    color: color,
-    completed: !completed,
+    date: date ?? this.date,
+    title: title ?? this.title,
+    notes: notes ?? this.notes,
+    minutes: clearTime ? null : minutes ?? this.minutes,
+    color: color ?? this.color,
+    status: status ?? this.status,
+    reminderMinutes: clearReminder || clearTime
+        ? null
+        : reminderMinutes ?? this.reminderMinutes,
     kind: kind,
     sourceId: sourceId,
     occurrenceIndex: occurrenceIndex,
     durationMinutes: durationMinutes,
     icon: icon,
   );
+
+  CalendarTask toggle() =>
+      copyWith(status: completed ? TaskStatus.pending : TaskStatus.done);
 
   Map<String, Object?> toJson() => {
     'id': id,
@@ -112,16 +157,27 @@ class CalendarTask {
     'minutes': minutes,
     'color': color,
     'completed': completed,
+    'status': status.name,
+    'reminderMinutes': reminderMinutes,
   };
 
-  factory CalendarTask.fromJson(Map<String, dynamic> json) => CalendarTask(
+  factory CalendarTask.fromJson(
+    Map<String, dynamic> json, {
+    bool legacyColors = false,
+  }) => CalendarTask(
     id: json['id'] as String,
     date: DateTime.parse(json['date'] as String),
     title: json['title'] as String,
     notes: json['notes'] as String? ?? '',
-    minutes: json['minutes'] as int?,
-    color: (json['color'] as int? ?? 0).clamp(0, 3),
+    minutes: readTaskNumber(json['minutes'], 1439),
+    color: legacyColors
+        ? [2, 1, 3, 0][(json['color'] as int? ?? 0).clamp(0, 3)]
+        : (json['color'] as int? ?? 0).clamp(0, 3),
     completed: json['completed'] as bool? ?? false,
+    status: json['status'] == null
+        ? null
+        : TaskStatus.values.byName(json['status'] as String),
+    reminderMinutes: readTaskNumber(json['reminderMinutes'], 10080),
   );
 }
 
@@ -135,6 +191,7 @@ class CalendarData {
     this.routines = const [],
     this.showRoutines = true,
     this.deliveredReminders = const {},
+    this.advice = const [],
   });
 
   final List<CalendarTask> tasks;
@@ -145,6 +202,7 @@ class CalendarData {
   final List<Routine> routines;
   final bool showRoutines;
   final Map<String, String> deliveredReminders;
+  final List<String> advice;
 
   CalendarData copyWith({
     List<CalendarTask>? tasks,
@@ -155,6 +213,7 @@ class CalendarData {
     List<Routine>? routines,
     bool? showRoutines,
     Map<String, String>? deliveredReminders,
+    List<String>? advice,
   }) => CalendarData(
     tasks: tasks ?? this.tasks,
     firstWeekday: firstWeekday ?? this.firstWeekday,
@@ -164,10 +223,11 @@ class CalendarData {
     routines: routines ?? this.routines,
     showRoutines: showRoutines ?? this.showRoutines,
     deliveredReminders: deliveredReminders ?? this.deliveredReminders,
+    advice: advice ?? this.advice,
   );
 
   Map<String, Object?> toJson() => {
-    'schema': 2,
+    'schema': 3,
     'tasks': tasks.map((task) => task.toJson()).toList(),
     'firstWeekday': firstWeekday,
     'jalali': jalali,
@@ -176,15 +236,21 @@ class CalendarData {
     'routines': routines.map((value) => value.toJson()).toList(),
     'showRoutines': showRoutines,
     'deliveredReminders': deliveredReminders,
+    'advice': advice,
   };
 
   factory CalendarData.fromJson(Map<String, dynamic> json) {
-    if (json['schema'] != 1 && json['schema'] != 2) {
+    if (![1, 2, 3].contains(json['schema'])) {
       throw const FormatException('Unsupported calendar data format');
     }
     return CalendarData(
       tasks: (json['tasks'] as List)
-          .map((value) => CalendarTask.fromJson(value as Map<String, dynamic>))
+          .map(
+            (value) => CalendarTask.fromJson(
+              value as Map<String, dynamic>,
+              legacyColors: (json['schema'] as int) < 3,
+            ),
+          )
           .toList(),
       firstWeekday: (json['firstWeekday'] as int).clamp(1, 7),
       jalali: json['jalali'] as bool,
@@ -198,6 +264,7 @@ class CalendarData {
       showRoutines: json['showRoutines'] as bool? ?? true,
       deliveredReminders: (json['deliveredReminders'] as Map? ?? {})
           .cast<String, String>(),
+      advice: (json['advice'] as List? ?? []).cast<String>(),
     );
   }
 }

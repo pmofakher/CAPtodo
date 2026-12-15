@@ -9,6 +9,7 @@ import 'calendar_models.dart';
 import 'calendar_storage.dart';
 import 'task_dialog.dart';
 import 'task_copy.dart';
+import 'task_date_picker.dart';
 import '../planner/occurrences.dart';
 import '../planner/planner_controller.dart';
 import '../planner/planner_icons.dart';
@@ -194,7 +195,11 @@ class _CalendarScreenState extends State<CalendarScreen>
     }
     if (_altPressed) return;
     setState(_selectedTaskIds.clear);
-    _showDay(task.date);
+    if (task.kind == EntryKind.task) {
+      _editTask(task);
+    } else {
+      _showDay(task.date);
+    }
   }
 
   void _taskCheck(CalendarTask task) {
@@ -286,7 +291,11 @@ class _CalendarScreenState extends State<CalendarScreen>
   Future<void> _addTask(DateTime date) async {
     final task = await showDialog<CalendarTask>(
       context: context,
-      builder: (_) => TaskDialog(date: date, jalali: _data.jalali),
+      builder: (_) => TaskDialog(
+        date: date,
+        jalali: _data.jalali,
+        firstWeekday: _data.firstWeekday,
+      ),
     );
     if (task == null || !mounted) return;
     setState(
@@ -303,6 +312,80 @@ class _CalendarScreenState extends State<CalendarScreen>
   void _toggle(CalendarTask task) {
     setState(() => _data = toggleEntry(_data, task));
     _persist();
+  }
+
+  Future<void> _editTask(CalendarTask task) async {
+    final result = await showDialog<CalendarTask>(
+      context: context,
+      builder: (_) => TaskDialog(
+        date: task.date,
+        jalali: _data.jalali,
+        firstWeekday: _data.firstWeekday,
+        task: task,
+      ),
+    );
+    if (result == null || !mounted) return;
+    setState(
+      () => _data = _data.copyWith(
+        tasks: _data.tasks
+            .map((item) => item.id == result.id ? result : item)
+            .toList(),
+      ),
+    );
+    await _persist();
+  }
+
+  Future<void> _setTaskStatus(CalendarTask task, TaskStatus status) async {
+    var changed = task.copyWith(status: status);
+    if (status == TaskStatus.deferred) {
+      final schedule = await pickTaskSchedule(
+        context,
+        date: task.date,
+        minutes: task.minutes,
+        jalali: _data.jalali,
+        firstWeekday: _data.firstWeekday,
+      );
+      if (schedule == null || !mounted) return;
+      changed = changed.copyWith(
+        date: schedule.date,
+        minutes: schedule.minutes,
+      );
+    }
+    setState(
+      () => _data = _data.copyWith(
+        tasks: _data.tasks
+            .map((item) => item.id == task.id ? changed : item)
+            .toList(),
+      ),
+    );
+    await _persist();
+  }
+
+  Future<void> _statusMenu(CalendarTask task, Offset position) async {
+    final overlay =
+        Overlay.of(context).context.findRenderObject()! as RenderBox;
+    final status = await showMenu<TaskStatus>(
+      context: context,
+      position: RelativeRect.fromRect(
+        Rect.fromLTWH(position.dx, position.dy, 1, 1),
+        Offset.zero & overlay.size,
+      ),
+      items: TaskStatus.values
+          .map(
+            (status) => PopupMenuItem(
+              value: status,
+              child: Row(
+                children: [
+                  Icon(statusIcon(status), size: 18),
+                  const SizedBox(width: 8),
+                  Text(taskStatusLabels[status]!),
+                ],
+              ),
+            ),
+          )
+          .toList(),
+    );
+    if (status != null && mounted) await _setTaskStatus(task, status);
   }
 
   Future<void> _settings() async {
@@ -899,6 +982,9 @@ class _CalendarScreenState extends State<CalendarScreen>
           borderRadius: BorderRadius.circular(4),
           child: InkWell(
             onTap: () => _taskTap(task),
+            onSecondaryTapDown: task.kind == EntryKind.task
+                ? (details) => _statusMenu(task, details.globalPosition)
+                : null,
             borderRadius: BorderRadius.circular(4),
             child: SizedBox(
               height: 22,
@@ -906,12 +992,32 @@ class _CalendarScreenState extends State<CalendarScreen>
                 children: [
                   SizedBox(
                     width: 24,
-                    child: Checkbox(
-                      value: task.completed,
-                      onChanged: (_) => _taskCheck(task),
-                      visualDensity: VisualDensity.compact,
-                      side: const BorderSide(color: Color(0xFF767B89)),
-                    ),
+                    child:
+                        task.kind == EntryKind.task &&
+                            (task.status == TaskStatus.cancelled ||
+                                task.status == TaskStatus.deferred)
+                        ? PopupMenuButton<TaskStatus>(
+                            enabled: !_ctrlPressed && !_altPressed,
+                            tooltip: 'وضعیت تسک',
+                            padding: EdgeInsets.zero,
+                            icon: Icon(statusIcon(task.status), size: 17),
+                            onSelected: (status) =>
+                                _setTaskStatus(task, status),
+                            itemBuilder: (_) => TaskStatus.values
+                                .map(
+                                  (status) => PopupMenuItem(
+                                    value: status,
+                                    child: Text(taskStatusLabels[status]!),
+                                  ),
+                                )
+                                .toList(),
+                          )
+                        : Checkbox(
+                            value: task.completed,
+                            onChanged: (_) => _taskCheck(task),
+                            visualDensity: VisualDensity.compact,
+                            side: const BorderSide(color: Color(0xFF767B89)),
+                          ),
                   ),
                   if (task.kind != EntryKind.task && constraints.maxWidth >= 56)
                     Padding(

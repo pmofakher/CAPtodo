@@ -8,6 +8,9 @@ import 'package:captodo/planner/planner_controller.dart';
 import 'package:captodo/planner/planner_shell.dart';
 import 'package:captodo/planner/recurring_models.dart';
 import 'package:captodo/planner/schedule_dialog.dart';
+import 'package:captodo/planner/public_advice.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:captodo/reminders/desktop_bridge.dart';
 import 'package:captodo/reminders/reminder_engine.dart';
 import 'package:flutter/material.dart';
@@ -363,6 +366,12 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: PlannerShell(
+            publicAdvice: PublicAdvice(
+              cache: false,
+              client: MockClient(
+                (_) async => http.Response('{"version":1,"messages":[]}', 200),
+              ),
+            ),
             storage: store,
             delivery: TestDelivery(),
             today: start,

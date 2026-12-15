@@ -1,5 +1,74 @@
 # CAPtodo — گزارش تغییرات / Changelog
 
+## 0.0.6+6 — 2026-12-15
+
+### تسک و رابط / Tasks and interface
+
+- فارسی: سایدبار به بخش‌های سینک، میان‌برها و نصیحت‌ها مجهز شد. فونت استعداد
+  با وزن‌های متناسب در رابط Flutter اعمال شد؛ وزن‌های معمولی، متوسط و نیمه‌ضخیم
+  از فونت متغیر ارسالی استخراج و فایل‌های موردنیاز داخل پروژه ثبت شدند.
+- English: Added Sync, Shortcuts, and Advice sidebar sections. Applied Estedad
+  throughout the Flutter UI, generating missing regular/medium/semibold TTFs from
+  the supplied variable font and bundling appropriate weights.
+- فارسی: چهار اهمیت خاکستری معمولی، آبی کمی مهم، زرد مهم و قرمز خیلی مهم اضافه
+  شد. کلیک روی تسک، ویرایش عنوان، یادداشت، اهمیت، وضعیت و زمان را باز می‌کند.
+  وضعیت انجام‌شده، انجام‌نشده و زمان دیگر با نمادهای تیک، ضربدر و دایره در
+  کنار حالت اولیه در انتظار اضافه شد. زمان دیگر، انتخاب روز و ساعت را باز می‌کند.
+- English: Added neutral/blue/yellow/red task priorities, task editing, and
+  done/abandoned/deferred outcomes alongside pending. Deferral opens date/time
+  selection. Right-click exposes task outcomes directly.
+- فارسی: تقویم کوچک شمسی/میلادی با جابه‌جایی نرم ماه، روز شروع هفته قابل تنظیم
+  و انتخاب ساعت و دقیقه اضافه شد. یادآوری تسک در موعد یا قبل از آن قابل انتخاب
+  است و در انجام‌شده/انجام‌نشده غیرفعال می‌شود. رنگ‌های قبلی و داده‌های نسخه‌های
+  ۱ و ۲ در قالب جدید نسخه ۳ با حفظ معنی منتقل می‌شوند.
+- English: Added a smooth dual-calendar month picker with configurable week start
+  and time controls, plus task lead-time reminders. Done/abandoned tasks suppress
+  reminders; rescheduling changes delivery identity. Schema 3 migrates schemas
+  1/2 and preserves prior color meanings. Alt-drag copies retain reminder settings.
+
+### سینک و نصیحت عمومی / Sync and public author advice
+
+- فارسی: مسیر ورود گوگل دسکتاپ با مرورگر سیستم، callback محلی، state و PKCE
+  و مسیر SDK موبایل اضافه شد. توکن‌ها در ذخیره امن سیستم نگهداری می‌شوند.
+  سینک در فضای اختصاصی برنامه در Drive، با هش SHA-256 و فایل‌های نسخه‌ای جدا
+  انجام می‌شود. هش بررسی صحت است و رمزگذاری محتوا نیست.
+- English: Added desktop browser OAuth with loopback/state/PKCE and native mobile
+  Google SDK authorization, OS-secure credential storage, and Drive app-data
+  snapshots with SHA-256 integrity checks. Hashing does not encrypt the content.
+- فارسی: نصب تازه می‌تواند اطلاعات را دریافت کند؛ تعارض دو دستگاه نیاز به
+  انتخاب نسخه دارد. نسخه‌های ابری قبلی حذف نمی‌شوند و پیش از دریافت از فایل
+  محلی پشتیبان گرفته می‌شود. تغییر محلی هم‌زمان و فایل خراب مانع جایگزینی می‌شوند.
+  شناسه‌های ثبت اعلان مخصوص هر دستگاه از سینک کنار گذاشته شدند.
+- English: Added new-device restore, explicit conflict resolution, retained cloud
+  history, pre-restore local backups, concurrent-edit checks, and corruption checks.
+  Device-specific delivery receipts stay local. Immutable parent file IDs detect forks.
+- فارسی: مطابق درخواست تکمیلی، نصیحت‌ها عمومی هستند و از فایل نویسنده در
+  ریپازیتوری برای همه خوانده می‌شوند؛ کارت مربعی تا پنج خط با انتخاب متن بعدی
+  اضافه شد. پیش‌نویس نویسنده خصوصی است و انتشار به دسترسی GitHub نیاز دارد.
+  فایل عمومی فعلاً خالی است تا فقط متن‌های خود نویسنده منتشر شوند.
+- English: Public author advice uses a shared HTTPS repository feed, a square
+  five-line sidebar card, next-message control, and offline fallback/cache. Author
+  drafts remain private until published via repository permissions. The initial
+  feed is intentionally empty; no author text was invented or published.
+
+### بررسی و راه‌اندازی / Validation and setup
+
+- فارسی: ۴۷ تست شامل سینک، هش، بازیابی، تعارض، backup، PKCE و state در callback
+  آزمایشی، مهاجرت داده، وضعیت، انتخاب تاریخ/ساعت، یادآوری و نصیحت عمومی پاس شدند.
+  تحلیل کد و پیش‌نمایش با فونت واقعی استعداد هم بررسی شدند.
+- English: All 47 tests passed, including mocked Drive sync, checksums, restore,
+  conflicts, file backups, local OAuth PKCE/state/cancellation, migration, task
+  outcomes, date/time editing, reminders, and public advice. Static analysis passed;
+  rendered previews were inspected using real Estedad fonts.
+- فارسی: طبق پاسخ کاربر، پروژه و OAuth Client گوگل هنوز ساخته نشده‌اند؛ ورود
+  در نسخه بدون تنظیمات غیرفعال است و راهنمای تنظیم و انتشار نصیحت‌ها اضافه شد.
+  تست حساب واقعی گوگل و انتقال واقعی بین دستگاه‌ها، تنظیمات SDK موبایل و
+  کامپایل بومی/صدای واقعی ویندوز همچنان نیاز به تکمیل پیش‌نیازها دارند.
+- English: As confirmed by the user, Google OAuth clients do not exist yet.
+  Unconfigured login is disabled; setup and publishing guides are included.
+  Real Google account/device-to-device tests, mobile SDK configuration, native
+  Windows compilation, and real notification sound remain unverified pending setup.
+
 ## 0.0.5+5 — 2026-12-13
 
 - فارسی: انتخاب چند تسک عادی با Ctrl و کلیک اضافه شد. موارد انتخاب‌شده کادر

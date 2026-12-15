@@ -1,4 +1,9 @@
 # Miscellaneous
+/config/google_oauth.json
+/config/*.json
+!/config/google_oauth.example.json
+/config/*credentials*.json
+/client_secret*.json
 *.class
 *.log
 *.pyc
