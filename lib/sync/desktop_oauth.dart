@@ -51,7 +51,7 @@ class DesktopOAuth {
         ..contentType = ContentType.html
         ..set('Cache-Control', 'no-store');
       request.response.write(
-        '<!doctype html><meta charset="utf-8"><p>Return to CAPtodo. You can close this tab.</p>',
+        '<!doctype html><meta charset="utf-8"><p>Return to CAP ToDo. You can close this tab.</p>',
       );
       await request.response.close().catchError((_) {});
       if (code.isCompleted) return;

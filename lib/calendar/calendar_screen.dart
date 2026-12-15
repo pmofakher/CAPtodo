@@ -633,7 +633,7 @@ class _CalendarScreenState extends State<CalendarScreen>
               'logos/Golden Feather Mountain Emblem.png',
               width: 36,
               height: 36,
-              semanticLabel: 'CAPtodo',
+              semanticLabel: 'CAP ToDo',
               filterQuality: FilterQuality.medium,
             ),
             const SizedBox(width: 12),

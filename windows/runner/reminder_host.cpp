@@ -67,7 +67,7 @@ bool ReminderHost::AddTray() {
   tray_.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP | NIF_SHOWTIP;
   tray_.uCallbackMessage = kTrayCallback;
   tray_.hIcon = LoadIconW(GetModuleHandle(nullptr), MAKEINTRESOURCEW(IDI_APP_ICON));
-  wcscpy_s(tray_.szTip, L"CAPtodo");
+  wcscpy_s(tray_.szTip, L"CAP ToDo");
   if (!Shell_NotifyIconW(NIM_ADD, &tray_)) return false;
   tray_.uVersion = NOTIFYICON_VERSION_4;
   Shell_NotifyIconW(NIM_SETVERSION, &tray_);
@@ -94,7 +94,7 @@ void ReminderHost::ShowMenu() {
   POINT point;
   GetCursorPos(&point);
   HMENU menu = CreatePopupMenu();
-  AppendMenuW(menu, MF_STRING, 1, L"Open CAPtodo");
+  AppendMenuW(menu, MF_STRING, 1, L"Open CAP ToDo");
   AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
   AppendMenuW(menu, MF_STRING, 2, L"Exit completely");
   SetForegroundWindow(window_);

@@ -11,7 +11,7 @@ have not yet been tested with production credentials.
 
 1. در [Google Cloud Console](https://console.cloud.google.com/) یک پروژه بسازید.
 2. **Google Drive API** را در همان پروژه فعال کنید.
-3. بخش **Google Auth Platform / OAuth consent screen** را با نام CAPtodo تنظیم کنید.
+3. بخش **Google Auth Platform / OAuth consent screen** را با نام CAP ToDo تنظیم کنید.
    برای حالت Testing، آدرس حساب‌های آزمایشی را در Test users اضافه کنید.
 4. همه کلاینت‌های ویندوز، لینوکس، مک، اندروید و iOS باید به **همین پروژه** تعلق
    داشته باشند تا به فضای داده اختصاصی مشترک برنامه دسترسی داشته باشند.

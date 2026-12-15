@@ -1,4 +1,23 @@
-# CAPtodo — گزارش تغییرات / Changelog
+# CAP ToDo — گزارش تغییرات / Changelog
+
+## 0.0.8+8 — 2026-12-15
+
+- فارسی: نام نمایشی برنامه به «CAP ToDo» تغییر کرد؛ عنوان برنامه و پنجره،
+  سایدبار، اعلان‌ها، آیکون کنار ساعت و منوی آن، صفحه بازگشت ورود گوگل و نام
+  نمایشی هر پنج پلتفرم به‌روز شدند. ارجاع‌های محصول و تست میزبان macOS با نام
+  جدید هماهنگ شدند. شناسه‌ها و مسیرهای ذخیره‌سازی قبلی برای حفظ اطلاعات ثابت ماندند.
+- English: Renamed the application to CAP ToDo across the Flutter interface,
+  Windows title/product metadata/tray, reminders, OAuth return page, Android/iOS
+  labels, Linux desktop/window labels, and macOS product/scheme/test-host paths.
+  Preserved package IDs, storage locations, sync keys and the shared Windows
+  instance lock to retain existing data and prevent duplicate processes.
+- فارسی: بررسی Flutter بدون خطا؛ هر ۴۹ تست موفق. ساخت Release ویندوز و
+  مشخصات نام و نسخه فایل اجرایی تأیید شد؛ بسته ZIP نیز بررسی صحت شد. فایل‌های
+  XML پلتفرم‌ها معتبرند؛ ساخت بومی چهار پلتفرم دیگر در این محیط انجام نشده است.
+- English: Flutter analysis reports no issues; all 49 tests pass. Windows Release
+  build succeeds with verified CAP ToDo product metadata and version 0.0.8+8;
+  verified ZIP integrity. Platform XML parses successfully. Other native platform
+  builds were not run on this Windows host.
 
 ## 0.0.7+7 — 2026-12-15
 

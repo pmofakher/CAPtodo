@@ -188,7 +188,7 @@ class _PlannerShellState extends State<PlannerShell>
                   const SizedBox(width: 12),
                   const Expanded(
                     child: Text(
-                      'CAPtodo',
+                      'CAP ToDo',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(

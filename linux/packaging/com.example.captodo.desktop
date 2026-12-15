@@ -1,7 +1,7 @@
 [Desktop Entry]
 Version=1.0
 Type=Application
-Name=CAPtodo
+Name=CAP ToDo
 Comment=Calendar and task planner
 Exec=captodo
 Icon=com.example.captodo

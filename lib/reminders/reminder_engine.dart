@@ -60,7 +60,7 @@ class ReminderEngine extends ChangeNotifier {
       if (!ready) await start();
       if (!ready) return;
       await delivery.show(
-        'CAPtodo',
+        'CAP ToDo',
         'یادآوری آزمایشی؛ صدای اعلان از تنظیمات ویندوز پیروی می‌کند.',
       );
       error = null;
@@ -141,7 +141,7 @@ class ReminderEngine extends ChangeNotifier {
                   : due.single.kind == EntryKind.medication
                   ? 'یادآوری دارو'
                   : 'یادآوری روتین'
-            : '${due.length} یادآوری CAPtodo';
+            : '${due.length} یادآوری CAP ToDo';
         final body = due
             .take(3)
             .map(

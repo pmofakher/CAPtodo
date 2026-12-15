@@ -11,7 +11,9 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   HANDLE instance_lock = CreateMutexW(nullptr, FALSE, L"Local\\CAPtodo.Planner");
   if (instance_lock == nullptr) return EXIT_FAILURE;
   if (GetLastError() == ERROR_ALREADY_EXISTS) {
-    HWND existing = FindWindowW(nullptr, L"CAPtodo");
+    HWND existing = FindWindowW(nullptr, L"CAP ToDo");
+    // Restore an earlier release if it still owns the shared instance lock.
+    if (existing == nullptr) existing = FindWindowW(nullptr, L"CAPtodo");
     if (existing != nullptr) {
       ShowWindow(existing, SW_RESTORE);
       SetForegroundWindow(existing);
@@ -39,7 +41,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   FlutterWindow window(project);
   Win32Window::Point origin(10, 10);
   Win32Window::Size size(1280, 720);
-  if (!window.Create(L"CAPtodo", origin, size)) {
+  if (!window.Create(L"CAP ToDo", origin, size)) {
     CloseHandle(instance_lock);
     return EXIT_FAILURE;
   }

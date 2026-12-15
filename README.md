@@ -1,4 +1,4 @@
-﻿# CAPtodo
+﻿# CAP ToDo
 
 A Flutter application developed for Windows first, with scaffolds for macOS,
 Linux, Android, and iOS.
@@ -100,7 +100,7 @@ sound, respecting Windows quiet mode, notification settings, and system volume.
 The bottom bar includes a notification/sound test and explicit full exit.
 
 Once the tray is initialized, closing the window hides it while the Dart scheduler
-continues running. Click the tray icon or select **Open CAPtodo** to restore it;
+continues running. Click the tray icon or select **Open CAP ToDo** to restore it;
 **Exit completely** flushes pending writes before exiting. Explorer restarts recreate
 the tray icon; if recovery fails, the window reopens and reports the failure.
 Windows single-instance protection prevents duplicate reminders and file writers.

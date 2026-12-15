@@ -9,7 +9,7 @@ class CAPtodoApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'CAPtodo',
+      title: 'CAP ToDo',
       debugShowCheckedModeBanner: false,
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       supportedLocales: const [Locale('fa'), Locale('en')],
