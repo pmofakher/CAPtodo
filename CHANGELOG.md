@@ -1,5 +1,22 @@
 # CAP ToDo — گزارش تغییرات / Changelog
 
+## 0.0.16+16 — 2026-12-16
+
+- فارسی: راه‌اندازی SDK اندروید در Actions اصلاح شد. نصب بسته قدیمی و حذف‌شده
+  tools از پیش‌فرض ابزار کنار گذاشته شد و فقط platform-tools درخواست می‌شود؛
+  ابزار خط فرمان و SDK لازم همچنان آماده می‌شوند. اجرای قبلی پیش از بیلد و
+  پیش از خواندن کلید امضا متوقف شده بود و APK منتشر نشده است.
+- English: Override setup-android's obsolete tools-package default with
+  platform-tools. Command-line tools remain installed and Gradle resolves its
+  required SDK. The first run failed during SDK setup, before compilation or
+  signing configuration; no APK was published from that failed run.
+- فارسی: رفتار برنامه و قابلیت‌های نسخه 0.0.15 حفظ شده‌اند. بررسی Flutter و
+  هر ۷۷ تست آن نسخه موفق بودند؛ بررسی بیلد و امضای واقعی اندروید و خروجی مک
+  در گردش کار این کامیت ثبت می‌شود و ریلیز نهایی فقط فایل‌های تأییدشده را دارد.
+- English: Application behavior is unchanged from 0.0.15, whose Flutter analysis
+  and all 77 tests passed. Native Android/signature and macOS results are recorded
+  in this commit's workflows; final release assets are published after validation.
+
 ## 0.0.15+15 — 2026-12-16
 
 - فارسی: گردش کار Build Android در GitHub Actions اضافه شد؛ یک APK جامع Release
