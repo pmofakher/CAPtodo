@@ -187,13 +187,13 @@ has been built or tested.
 
 ## Appearance and native icons
 
-Choose **رنگ و ظاهر** in the sidebar for four light palettes (emblem red/gold/navy,
-navy/orange, red/white/blue, jade/cream) and an emblem-inspired near-black night
-mode. Choices persist in local calendar settings and accompany Drive snapshots;
-night mode retains the selected light palette for switching back. Surfaces,
-calendar days, dialogs, medications, routines and advice use semantic theme roles.
-Each calendar day has a small + button, and clicking empty day space opens the
-same date-specific task dialog with the weekday shown.
+Choose **تنظیمات** in the sidebar for nine color presets and a separate night
+mode. Presets include Spidey, the intrinsically dark Dark Knight, and the six
+supplied reference palettes. Choices persist in local calendar settings and
+accompany Drive snapshots using stable theme IDs. Surfaces, calendar days,
+dialogs, medications, routines and advice use semantic theme roles. Each calendar
+day has a small + button, and clicking empty day space opens the same date-specific
+task dialog with the weekday shown.
 
 The current emblem is `logos/cap-todo-emblem.png`, a transparent cutout adaptation
 of the supplied logo. Windows/macOS icons use its alpha channel; Android includes
@@ -220,3 +220,11 @@ macOS universal release builds run in GitHub Actions on a Mac host; menu-bar
 background operation, sound notifications and guarded full exit have native macOS
 support. See [Mac build and distribution notes](docs/MACOS_BUILD.md). The testing
 artifact is ad-hoc signed; Apple notarization is a separate release step.
+
+## Additional palettes (0.0.13)
+
+Settings offers nine presets. The emblem preset was removed; six supplied color
+combinations were added, including Spidey (اسپایدی) and the intrinsically dark
+Dark Knight (شوالیه تاریکی). Bright primary/secondary colors receive a contrasting
+black or white foreground. Saved choices use stable theme IDs, with migration
+for the original numeric catalog. See [palette colors](docs/APPEARANCE.md).

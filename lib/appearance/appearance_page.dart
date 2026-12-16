@@ -22,7 +22,11 @@ class AppearancePage extends StatelessWidget {
           SwitchListTile.adaptive(
             key: const Key('dark-mode'),
             title: const Text('حالت شب'),
-            subtitle: const Text('سرخ، طلایی و سرمه‌ای روی زمینه تیره'),
+            subtitle: Text(
+              capPalettes[controller.data.themeIndex].dark
+                  ? 'پالت انتخابی تو خودش زمینه تیره دارد.'
+                  : 'سرخ، طلایی و سرمه‌ای روی زمینه تیره',
+            ),
             secondary: const Icon(Icons.dark_mode_outlined),
             value: controller.data.darkMode,
             onChanged: (value) =>
@@ -87,6 +91,26 @@ class AppearancePage extends StatelessWidget {
                                   child: const SizedBox.expand(),
                                 ),
                               ),
+                            ],
+                          ),
+                        ),
+                        SizedBox(
+                          height: 6,
+                          child: Row(
+                            children: [
+                              for (final color in <Color>{
+                                palette.primary,
+                                palette.gold,
+                                palette.navy,
+                                palette.canvas,
+                                ?palette.panel,
+                              })
+                                Expanded(
+                                  child: ColoredBox(
+                                    color: color,
+                                    child: const SizedBox.expand(),
+                                  ),
+                                ),
                             ],
                           ),
                         ),

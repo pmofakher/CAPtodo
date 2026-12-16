@@ -1,6 +1,7 @@
 import 'package:shamsi_date/shamsi_date.dart';
 
 import '../planner/recurring_models.dart';
+import '../appearance/palette_ids.dart';
 
 enum EntryKind { task, medication, routine }
 
@@ -300,6 +301,7 @@ class CalendarData {
     'deliveredReminders': deliveredReminders,
     'advice': advice,
     'themeIndex': themeIndex,
+    'themeId': themeIdentity(themeIndex),
     'darkMode': darkMode,
   };
 
@@ -329,12 +331,7 @@ class CalendarData {
       deliveredReminders: (json['deliveredReminders'] as Map? ?? {})
           .cast<String, String>(),
       advice: (json['advice'] as List? ?? []).cast<String>(),
-      themeIndex:
-          json['themeIndex'] is int &&
-              (json['themeIndex'] as int) >= 0 &&
-              (json['themeIndex'] as int) < 4
-          ? json['themeIndex'] as int
-          : 0,
+      themeIndex: restoreThemeIndex(json['themeId'], json['themeIndex']),
       darkMode: json['darkMode'] as bool? ?? false,
     );
   }

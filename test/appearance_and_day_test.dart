@@ -123,6 +123,7 @@ void main() {
     final invalid = CalendarData.fromJson({
       ...restored.toJson(),
       'themeIndex': 99,
+      'themeId': 'unknown',
     });
     expect(invalid.themeIndex, 0);
   });

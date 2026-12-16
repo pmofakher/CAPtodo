@@ -1,20 +1,33 @@
 # رنگ و آیکون / Appearance and emblem
 
-در «رنگ و ظاهر»، یکی از چهار تم روشن یا حالت شب را انتخاب کنید. تم اول از
-سرخ، طلایی و سرمه‌ای لوگو استفاده می‌کند؛ تم دوم سرمه‌ای/نارنجی، سوم
-سرخ/سفید/آبی و چهارم یشمی/کرم است. نام‌های ایرانی، الهام طراحی هستند.
-حالت شب از پالت اصلی روی زمینه نزدیک به مشکی استفاده می‌کند و انتخاب تم
-روشن را برای بازگشت نگه می‌دارد. انتخاب در اطلاعات محلی و نسخه‌های Drive ذخیره
-می‌شود. تغییر ظاهر روی اطلاعات قبلی تسک‌ها اثری ندارد.
+در «تنظیمات»، ۹ تم قابل انتخاب است؛ «نشان» حذف شده و شش پالت ارسالی
+پوشه `color combos` اضافه شده‌اند. «شوالیه تاریکی» ذاتاً تیره است و کنترل‌های
+زرد آن متن مشکی خوانا دارند. حالت شب عمومی با ظاهر قبلی حفظ شده است.
+
+| تصویر ارسالی | نام تم | رنگ‌های استخراج‌شده |
+| --- | --- | --- |
+| Screenshot_51.png | سرمه‌ای و فیروزه‌ای | #011627 · #FDFFFC · #2EC4B6 |
+| Screenshot_52.png | زرشکی و استخوانی | #1E1E24 · #92140C · #FFF8F0 |
+| Screenshot_53.png | مرجانی و زغالی | #F6F7EB · #E94F37 · #393E41 |
+| Screenshot_54.png | سبز نئونی | #00D632 · #000000 · #F8F9FA |
+| Screenshot_55.png | اسپایدی | #12318C · #B02322 · #0A0A3C · #FEFDF9 |
+| Screenshot_56.png | شوالیه تاریکی | #000000 · #787A7A · #E6F10C · #03084E · #09012B |
+
+سرمه‌ای/نارنجی، سرخ/آبی هخامنشی و یشمی/کرم قبلی نیز باقی مانده‌اند.
 
 ## Implementation
 
-`lib/appearance/app_theme.dart` defines four palettes and semantic ColorScheme
+`lib/appearance/app_theme.dart` defines nine selectable palettes and semantic ColorScheme
 roles. `AppearancePage` updates PlannerController preferences; PlannerShell scopes
 Theme to its body, and dialogs capture the descendant theme. The tray-triggered
 exit confirmation explicitly receives that same theme. Non-default appearance
 counts as existing local content during a first sync, preventing silent loss.
-Legacy schema-3 data defaults to palette zero with night mode off. A renamed
+Palette preferences now persist a stable `themeId`. Legacy numeric selections map
+to the same retained theme; the deleted emblem selection falls back to navy/orange.
+Unknown IDs fall back safely, and night mode retains its prior appearance.
+Literal swatches remain in previews and filled-button backgrounds; semantic
+primary/secondary foreground tones are adjusted to meet 4.5:1 contrast on all
+surface variants, including selected containers. A renamed
 Windows application-support folder falls back to the old calendar file only when
 the new file is absent; the old file is never overwritten by that fallback.
 

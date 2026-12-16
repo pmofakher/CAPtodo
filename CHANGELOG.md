@@ -1,5 +1,31 @@
 # CAP ToDo — گزارش تغییرات / Changelog
 
+## 0.0.13+13 — 2026-12-16
+
+- فارسی: شش پالت تصاویر color combos به تنظیمات اضافه و تم «نشان» حذف شد.
+  پالت قرمز/آبی «اسپایدی» و پالت زرد/مشکی «شوالیه تاریکی» نام گرفت؛ شوالیه
+  تاریکی با زمینه مشکی و سرمه‌ای تیره اجرا می‌شود. در مجموع ۹ تم قابل انتخاب است.
+- English: Added six supplied palettes, removed the emblem preset and named the
+  red/blue and yellow/black presets Spidey and Dark Knight. Nine presets remain,
+  with Dark Knight using intrinsically dark black/navy surfaces.
+- فارسی: شناسه ثابت تم برای حفظ انتخاب‌های قدیمی و جلوگیری از جابه‌جایی فهرست
+  اضافه شد. حالت شب قبلی حفظ و رنگ متن کنترل‌ها متناسب با کنتراست انتخاب شد؛
+  متن کنترل‌های پُر سبز روشن و زرد مشکی است. رنگ متن لینک و آیکون‌ها برای خوانایی
+  روی زمینه‌ها تنظیم می‌شود؛ رنگ پُر دکمه‌ها و پیش‌نمایش‌ها همان پالت اصلی است.
+- English: Persisted stable theme IDs with legacy-index migration, preserved the
+  separate night mode and selected readable foregrounds for bright accents.
+  Semantic foreground tones meet contrast on surface variants while filled
+  controls retain literal colors. Preview cards expose the documented swatches.
+- فارسی: بررسی Flutter بدون خطا و هر ۶۹ تست موفق؛ مهاجرت انتخاب قبلی، شناسه
+  ثابت، انتخاب تم، تیرگی شوالیه تاریکی و کنتراست متن/دکمه‌ها روی زمینه‌های مختلف
+  بررسی شدند. پیش‌نمایش سه پالت تازه و بازبینی مستقل کد انجام شد. ساخت Release
+  ویندوز 0.0.13+13 موفق شد؛ بررسی ساخت universal مک در CI همین کامیت ثبت می‌شود.
+- English: Flutter analysis reports no issues; all 69 tests pass, covering legacy
+  selection migration, stable IDs, picker selection, native dark behavior and
+  foreground/fill contrast across surface variants. Inspected three rendered
+  previews; independent review has no remaining material blocker. Windows Release
+  0.0.13+13 builds successfully; universal macOS validation is recorded in CI.
+
 ## 0.0.12+12 — 2026-12-16
 
 - فارسی: ترتیب ورودی دستور lipo در بررسی universal اصلاح شد. در اجرای پیشین،
