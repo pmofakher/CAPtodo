@@ -1,5 +1,15 @@
 # CAP ToDo — گزارش تغییرات / Changelog
 
+## 0.0.12+12 — 2026-12-16
+
+- فارسی: ترتیب ورودی دستور lipo در بررسی universal اصلاح شد. در اجرای پیشین،
+  بررسی کد، هر ۶۵ تست و کامپایل Release روی مک موفق بودند؛ خطای ترتیب آرگومان
+  پس از ساخت، جلوی بسته‌بندی و انتشار artifact را گرفته بود. رفتار برنامه تغییر نکرد.
+- English: Corrected the lipo verification argument order (input before
+  -verify_arch). The preceding Mac run passed analysis, all 65 tests and native
+  Release compilation, then failed solely in the packaging command. Application
+  behavior is unchanged; final architecture/signature/package checks run in CI.
+
 ## 0.0.11+11 — 2026-12-16
 
 - فارسی: پس از باقی‌ماندن ساخت در صف تخصیص runner، میزبان CI مک به

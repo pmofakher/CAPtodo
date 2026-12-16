@@ -43,7 +43,7 @@ jobs:
         run: |
           app='build/macos/Build/Products/Release/CAP ToDo.app'
           test -d "$app"
-          lipo -verify_arch arm64 x86_64 "$app/Contents/MacOS/CAP ToDo"
+          lipo "$app/Contents/MacOS/CAP ToDo" -verify_arch arm64 x86_64
           codesign --verify --deep --strict --verbose=2 "$app"
           version=$(sed -n 's/^version: \([^+]*\).*/\1/p' pubspec.yaml)
           mkdir -p build/macos-package
