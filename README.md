@@ -1,7 +1,15 @@
 ﻿# CAP ToDo
 
-A Flutter application developed for Windows first, with scaffolds for macOS,
-Linux, Android, and iOS.
+A Flutter planner with Windows and universal macOS builds and an early Android APK.
+Linux and iOS platform scaffolds are included.
+
+**[Download the latest release — Windows / macOS / Android](https://github.com/pmofakher/CAPtodo/releases/latest)**
+
+Windows: extract the complete ZIP and run `captodo.exe`. macOS: extract the ZIP
+and copy `CAP ToDo.app` to Applications; this build is ad-hoc signed, not notarized.
+Android: install the single APK. Android background/audio reminders are not yet
+implemented; Google sign-in needs separate Android/Web OAuth setup.
+See [Android build and sign-in setup](docs/ANDROID_BUILD.md).
 
 See [CHANGELOG.md](CHANGELOG.md) for the Persian and English change history.
 

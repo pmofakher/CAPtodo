@@ -1,5 +1,38 @@
 # CAP ToDo — گزارش تغییرات / Changelog
 
+## 0.0.15+15 — 2026-12-16
+
+- فارسی: گردش کار Build Android در GitHub Actions اضافه شد؛ یک APK جامع Release
+  با شناسه ثابت com.pmofakher.captodo و امضای اختصاصی ثابت ساخته می‌شود. کلید
+  خصوصی و رمز فقط در فایل‌های محلی خارج از گیت و Secret رمزگذاری‌شده نگهداری
+  می‌شوند. در نبود امضا، بیلد Release متوقف می‌شود و به امضای Debug برنمی‌گردد.
+- English: Added a GitHub Actions Android Release workflow with a stable package
+  identity and persistent signing key. Private signing material remains ignored
+  locally and encrypted in GitHub Secrets. Release tasks reject missing signing
+  configuration instead of silently using a debug certificate.
+- فارسی: امضای APK و گواهی اصلی، نسخه، شناسه، سلامت ZIP و هر سه معماری بررسی
+  می‌شوند. تنظیمات APK فقط شناسه Android/Web گوگل را می‌گیرند و secret دسکتاپ
+  در آن قرار نمی‌گیرد. راهنمای نصب، نگهداری کلید و ثبت SHA-1 گوگل اضافه شد.
+- English: Verify the actual APK signature/certificate, pubspec version, package,
+  ZIP integrity and ARM32/ARM64/x86_64 libraries before uploading the artifact.
+  Filter Android build defines to avoid embedding desktop OAuth credentials;
+  document install, key backup and Android/Web OAuth certificate registration.
+- فارسی: لینک ثابت دانلود آخرین ریلیز به README اضافه شد. خروجی‌های ویندوز، مک
+  universal و اندروید همین نسخه برای انتشار یکجا با لینک‌های جدا و فایل هش
+  آماده می‌شوند. نخستین APK اندروید اعلان پس‌زمینه ندارد و ورود گوگل آن تا
+  تکمیل تنظیمات Cloud فعال نیست؛ این محدودیت‌ها در راهنمای دانلود مشخص‌اند.
+- English: Added a stable latest-release entry point and prepared categorized
+  Windows/macOS/Android downloads with checksums. The first Android build lacks
+  background reminders and needs separate Cloud OAuth setup; document these
+  limitations rather than claiming desktop notification parity or tested login.
+- فارسی: بررسی Flutter بدون خطا و هر ۷۷ تست موفق؛ بازبینی مستقل تنظیمات ساخت
+  و امضا ایراد بااهمیتی نداشت. نتیجه کامپایل و اعتبارسنجی بومی اندروید و مک در
+  گردش کار همین کامیت ثبت می‌شود؛ جزئیات فایل‌های منتشرشده در GitHub Releases است.
+- English: Flutter analysis reports no issues and all 77 tests pass. Independent
+  signing/workflow review found no material blocker. Actual Android/macOS build
+  and artifact validation are recorded in this commit's workflows; published
+  binaries and download details are recorded in the associated GitHub Release.
+
 ## 0.0.14+14 — 2026-12-16
 
 - فارسی: تسک در انتظار، پس از گذشت ساعتش خودکار به «زمان دیگر» با نشان دایره‌ای

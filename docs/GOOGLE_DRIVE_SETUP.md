@@ -67,6 +67,9 @@ plugin's libsecret development/runtime dependencies.
 
 ## ۳. اندروید و iOS / Mobile
 
+برای APK امضاشده این پروژه، شناسه package و SHA-1 آماده و مراحل دقیق در
+[راهنمای اندروید](ANDROID_BUILD.md#ورود-گوگل) ثبت شده‌اند.
+
 - **Android:** شناسه نهایی package و SHA fingerprint نسخه Debug و Release را
   برای کلاینت Android در همان پروژه ثبت کنید. یک OAuth client نوع Web برای
   `GOOGLE_ANDROID_SERVER_CLIENT_ID` بسازید؛ شناسه عمومی است و server secret را

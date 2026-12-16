@@ -1,4 +1,4 @@
-package com.example.captodo
+package com.pmofakher.captodo
 
 import io.flutter.embedding.android.FlutterActivity
 
