@@ -2,7 +2,9 @@
 
 در «تنظیمات»، ۹ تم قابل انتخاب است؛ «نشان» حذف شده و شش پالت ارسالی
 پوشه `color combos` اضافه شده‌اند. «شوالیه تاریکی» ذاتاً تیره است و کنترل‌های
-زرد آن متن مشکی خوانا دارند. حالت شب عمومی با ظاهر قبلی حفظ شده است.
+زرد آن متن مشکی خوانا دارند. دکمه حالت شب روی صفحه تقویم است؛ هر تم زمینه‌های تیره متناسب با رنگ‌های خودش دارد.
+با تغییر تم، انتخاب حالت شب حفظ می‌شود. قالب ساعت در تنظیمات ۱۲ یا ۲۴ ساعته است؛
+پیش‌فرض ۱۲ ساعته و انتخاب AM/PM در پنجره زمان تسک است.
 
 | تصویر ارسالی | نام تم | رنگ‌های استخراج‌شده |
 | --- | --- | --- |
@@ -24,8 +26,9 @@ exit confirmation explicitly receives that same theme. Non-default appearance
 counts as existing local content during a first sync, preventing silent loss.
 Palette preferences now persist a stable `themeId`. Legacy numeric selections map
 to the same retained theme; the deleted emblem selection falls back to navy/orange.
-Unknown IDs fall back safely, and night mode retains its prior appearance.
-Literal swatches remain in previews and filled-button backgrounds; semantic
+Unknown IDs fall back safely. Each preset derives its own night surfaces; the
+calendar toolbar toggles night mode and palette selection preserves that choice.
+Literal swatches remain in previews and light-mode filled-button backgrounds; semantic
 primary/secondary foreground tones are adjusted to meet 4.5:1 contrast on all
 surface variants, including selected containers. A renamed
 Windows application-support folder falls back to the old calendar file only when

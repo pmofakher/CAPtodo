@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:shamsi_date/shamsi_date.dart';
 
 import 'calendar_models.dart';
+import 'time_format.dart';
 import 'calendar_storage.dart';
 import 'task_dialog.dart';
 import 'task_copy.dart';
@@ -304,6 +305,7 @@ class _CalendarScreenState extends State<CalendarScreen>
         date: date,
         jalali: _data.jalali,
         firstWeekday: _data.firstWeekday,
+        use24HourFormat: _data.use24HourFormat,
       ),
     );
     if (task == null || !mounted) return;
@@ -330,6 +332,7 @@ class _CalendarScreenState extends State<CalendarScreen>
         date: task.date,
         jalali: _data.jalali,
         firstWeekday: _data.firstWeekday,
+        use24HourFormat: _data.use24HourFormat,
         task: task,
       ),
     );
@@ -353,6 +356,7 @@ class _CalendarScreenState extends State<CalendarScreen>
         minutes: task.minutes,
         jalali: _data.jalali,
         firstWeekday: _data.firstWeekday,
+        use24HourFormat: _data.use24HourFormat,
       );
       if (schedule == null || !mounted) return;
       changed = changed.copyWith(
@@ -722,6 +726,22 @@ class _CalendarScreenState extends State<CalendarScreen>
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             IconButton.outlined(
+              key: const Key('dark-mode'),
+              tooltip: _data.darkMode ? 'حالت روز' : 'حالت شب',
+              onPressed: () {
+                setState(
+                  () => _data = _data.copyWith(darkMode: !_data.darkMode),
+                );
+                _persist();
+              },
+              icon: Icon(
+                _data.darkMode
+                    ? Icons.light_mode_outlined
+                    : Icons.dark_mode_outlined,
+                size: 20,
+              ),
+            ),
+            IconButton.outlined(
               tooltip: 'تسک جدید',
               onPressed: () => _addTask(_today),
               icon: const Icon(Icons.add, size: 20),
@@ -934,34 +954,24 @@ class _CalendarScreenState extends State<CalendarScreen>
                         ),
                       ),
                       const Spacer(),
-                      IconButton(
-                        key: ValueKey(
-                          '${overflow && height - headerHeight < 14 ? 'overflow' : 'add-task'}-${dateKey(date)}',
+                      if (overflow && height - headerHeight < 14)
+                        IconButton(
+                          key: ValueKey('overflow-${dateKey(date)}'),
+                          tooltip: 'نمایش تسک‌های روز',
+                          style: IconButton.styleFrom(
+                            minimumSize: const Size(20, 20),
+                            maximumSize: const Size(20, 20),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          onPressed: () => _showDay(date),
+                          icon: const Icon(Icons.more_horiz, size: 15),
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints.tightFor(
+                            width: 20,
+                            height: 20,
+                          ),
+                          visualDensity: VisualDensity.compact,
                         ),
-                        style: IconButton.styleFrom(
-                          minimumSize: Size(20, compact ? 20 : 24),
-                          maximumSize: Size(20, compact ? 20 : 24),
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        ),
-                        tooltip: overflow && height - headerHeight < 14
-                            ? 'نمایش تسک‌های روز'
-                            : 'افزودن تسک',
-                        onPressed: () => overflow && height - headerHeight < 14
-                            ? _showDay(date)
-                            : _dayTap(date),
-                        icon: overflow && height - headerHeight < 14
-                            ? Text(
-                                '+${tasks.length}',
-                                style: const TextStyle(fontSize: 9),
-                              )
-                            : const Icon(Icons.add, size: 15),
-                        padding: EdgeInsets.zero,
-                        constraints: BoxConstraints.tightFor(
-                          width: 20,
-                          height: compact ? 20 : 24,
-                        ),
-                        visualDensity: VisualDensity.compact,
-                      ),
                     ],
                   ),
                 ),
@@ -1219,7 +1229,7 @@ class _CalendarScreenState extends State<CalendarScreen>
   );
 
   String _timeLabel(int minutes) =>
-      '${(minutes ~/ 60).toString().padLeft(2, '0')}:${(minutes % 60).toString().padLeft(2, '0')}';
+      formatClock(minutes, use24HourFormat: _data.use24HourFormat);
 
   void _showDay(DateTime date) {
     showDialog<void>(

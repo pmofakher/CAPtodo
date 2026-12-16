@@ -1,3 +1,5 @@
+import '../calendar/time_format.dart';
+
 String dayId(DateTime date) =>
     '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
 
@@ -7,8 +9,8 @@ int calendarDayDistance(DateTime from, DateTime to) => DateTime.utc(
   to.day,
 ).difference(DateTime.utc(from.year, from.month, from.day)).inDays;
 
-String clockLabel(int minutes) =>
-    '${(minutes ~/ 60).toString().padLeft(2, '0')}:${(minutes % 60).toString().padLeft(2, '0')}';
+String clockLabel(int minutes, {bool use24HourFormat = false}) =>
+    formatClock(minutes, use24HourFormat: use24HourFormat);
 
 class Medication {
   const Medication({

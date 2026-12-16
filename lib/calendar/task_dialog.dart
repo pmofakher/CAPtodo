@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'calendar_models.dart';
+import 'time_format.dart';
 import 'task_date_picker.dart';
 
 const taskColors = [
@@ -51,11 +52,13 @@ class TaskDialog extends StatefulWidget {
     required this.jalali,
     this.task,
     this.firstWeekday = 6,
+    this.use24HourFormat = false,
   });
   final DateTime date;
   final bool jalali;
   final CalendarTask? task;
   final int firstWeekday;
+  final bool use24HourFormat;
 
   @override
   State<TaskDialog> createState() => _TaskDialogState();
@@ -102,6 +105,7 @@ class _TaskDialogState extends State<TaskDialog> {
       jalali: widget.jalali,
       minutes: _minutes,
       firstWeekday: widget.firstWeekday,
+      use24HourFormat: widget.use24HourFormat,
     );
     if (result == null || !mounted) return false;
     setState(() {
@@ -240,7 +244,7 @@ class _TaskDialogState extends State<TaskDialog> {
                         label: Text(
                           _minutes == null
                               ? 'انتخاب روز و ساعت'
-                              : '${fullDateLabel(_date, widget.jalali)} · ${(_minutes! ~/ 60).toString().padLeft(2, '0')}:${(_minutes! % 60).toString().padLeft(2, '0')}',
+                              : '${fullDateLabel(_date, widget.jalali)} · ${formatClock(_minutes!, use24HourFormat: widget.use24HourFormat)}',
                         ),
                         onPressed: _pickDate,
                       ),

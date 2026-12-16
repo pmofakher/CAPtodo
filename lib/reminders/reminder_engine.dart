@@ -146,7 +146,7 @@ class ReminderEngine extends ChangeNotifier {
             .take(3)
             .map(
               (entry) =>
-                  '${entry.title} — ${entry.kind == EntryKind.task ? '${fullDateLabel(entry.date, controller.data.jalali)} · ' : ''}${clockLabel(entry.minutes!)}${entry.durationMinutes == null ? '' : ' (${entry.durationMinutes} دقیقه)'}',
+                  '${entry.title} — ${entry.kind == EntryKind.task ? '${fullDateLabel(entry.date, controller.data.jalali)} · ' : ''}${clockLabel(entry.minutes!, use24HourFormat: controller.data.use24HourFormat)}${entry.durationMinutes == null ? '' : ' (${entry.durationMinutes} دقیقه)'}',
             )
             .join('\n');
         await delivery.show(

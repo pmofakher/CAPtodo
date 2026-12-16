@@ -82,7 +82,8 @@ class SyncController extends ChangeNotifier {
         initial.visibleWeeks != 3 ||
         !initial.showRoutines ||
         initial.themeIndex != 0 ||
-        initial.darkMode;
+        initial.darkMode ||
+        initial.use24HourFormat;
     CloudVersion? download;
     var upload = false;
     final fork = heads.map((head) => head.hash).toSet().length > 1;

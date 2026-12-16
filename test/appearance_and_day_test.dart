@@ -82,16 +82,32 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('theme-3')));
       await tester.pumpAndSettle();
       expect(storage.data.themeIndex, 3);
+      await tester.tap(find.byKey(const ValueKey('nav-0')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('dark-mode')));
       await tester.pumpAndSettle();
       expect(storage.data.darkMode, true);
+      await tester.tap(find.byKey(const ValueKey('nav-6')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('theme-2')));
+      await tester.pumpAndSettle();
+      expect(storage.data.darkMode, true);
+      expect(storage.data.themeIndex, 2);
+      await tester.tap(find.byKey(const Key('time-format')));
+      await tester.pumpAndSettle();
+      expect(storage.data.use24HourFormat, true);
       await tester.tap(find.byKey(const ValueKey('nav-0')));
       await tester.pumpAndSettle();
       expect(
         Theme.of(tester.element(find.byType(CalendarScreen))).brightness,
         Brightness.dark,
       );
-      await tester.tap(find.byKey(const ValueKey('add-task-2026-12-17')));
+      await tester.tapAt(
+        tester
+                .getRect(find.byKey(const ValueKey('day-2026-12-17')))
+                .bottomCenter -
+            const Offset(0, 12),
+      );
       await tester.pumpAndSettle();
       expect(
         Theme.of(tester.element(find.byType(AlertDialog))).brightness,
@@ -149,7 +165,7 @@ void main() {
           (dark.surface.computeLuminance() + .05),
       greaterThan(4.5),
     );
-    expect(dark.primary, capTheme(0, true).colorScheme.primary);
+    expect(dark.primary, isNot(capTheme(0, true).colorScheme.primary));
   });
   testWidgets(
     'mouse clicks in empty day space create a task on that exact date',
@@ -184,7 +200,7 @@ void main() {
     },
   );
 
-  testWidgets('each day exposes a small explicit add task button', (
+  testWidgets('day cells have no plus button and still open task creation', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1440, 1000);
@@ -198,8 +214,12 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(
-      find.byKey(const ValueKey('add-task-2026-12-17')),
+    expect(find.byKey(const ValueKey('add-task-2026-12-17')), findsNothing);
+    await tester.tapAt(
+      tester
+              .getRect(find.byKey(const ValueKey('day-2026-12-17')))
+              .bottomCenter -
+          const Offset(0, 12),
       kind: PointerDeviceKind.mouse,
     );
     await tester.pumpAndSettle();

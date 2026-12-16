@@ -81,6 +81,7 @@ void main() {
       for (final chosen in [
         const CalendarData(themeIndex: 3),
         const CalendarData(darkMode: true),
+        const CalendarData(use24HourFormat: true),
       ]) {
         final drive = FakeDrive();
         await drive.upload(const CloudSnapshot(CalendarData()), []);
@@ -102,6 +103,7 @@ void main() {
         expect(prompts, 1);
         expect(store.data.themeIndex, chosen.themeIndex);
         expect(store.data.darkMode, chosen.darkMode);
+        expect(store.data.use24HourFormat, chosen.use24HourFormat);
         expect(store.backups, isEmpty);
         sync.dispose();
         planner.dispose();

@@ -25,6 +25,7 @@ class SchedulePage extends StatelessWidget {
       builder: (_) => ScheduleDialog(
         medication: medications,
         jalali: controller.data.jalali,
+        use24HourFormat: controller.data.use24HourFormat,
         today: today,
       ),
     );
@@ -212,7 +213,7 @@ class SchedulePage extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'هر ${medicine.everyDays} روز  ·  ${medicine.times.map(clockLabel).join('، ')}',
+                  'هر ${medicine.everyDays} روز  ·  ${medicine.times.map((time) => clockLabel(time, use24HourFormat: controller.data.use24HourFormat)).join('، ')}',
                 ),
                 Text(
                   'شروع: ${fullDateLabel(medicine.start, controller.data.jalali)}',
@@ -299,7 +300,7 @@ class SchedulePage extends StatelessWidget {
                       '${index + 1}. ${fullDateLabel(due, controller.data.jalali)}',
                     ),
                     subtitle: Text(
-                      '${clockLabel(due.hour * 60 + due.minute)}  ·  یک قرص',
+                      '${clockLabel(due.hour * 60 + due.minute, use24HourFormat: controller.data.use24HourFormat)}  ·  یک قرص',
                     ),
                     onChanged: (_) => controller.toggle(
                       CalendarTask(
@@ -380,7 +381,14 @@ class SchedulePage extends StatelessWidget {
                                   .join('، '),
                       ),
                     ),
-                    DataCell(Text(clockLabel(routine.minutes))),
+                    DataCell(
+                      Text(
+                        clockLabel(
+                          routine.minutes,
+                          use24HourFormat: controller.data.use24HourFormat,
+                        ),
+                      ),
+                    ),
                     DataCell(Text('${routine.durationMinutes} دقیقه')),
                     DataCell(
                       Checkbox(

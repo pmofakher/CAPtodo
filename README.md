@@ -187,13 +187,17 @@ has been built or tested.
 
 ## Appearance and native icons
 
-Choose **تنظیمات** in the sidebar for nine color presets and a separate night
-mode. Presets include Spidey, the intrinsically dark Dark Knight, and the six
+Choose **تنظیمات** in the sidebar for nine color presets and 12/24-hour time
+(default: 12-hour AM/PM). Toggle night mode directly from the calendar toolbar;
+each preset has matching dark surfaces and switching presets preserves the toggle. Presets include Spidey, the intrinsically dark Dark Knight, and the six
 supplied reference palettes. Choices persist in local calendar settings and
 accompany Drive snapshots using stable theme IDs. Surfaces, calendar days,
-dialogs, medications, routines and advice use semantic theme roles. Each calendar
-day has a small + button, and clicking empty day space opens the same date-specific
-task dialog with the weekday shown.
+dialogs, medications, routines and advice use semantic theme roles. Clicking empty day space opens a date-specific task dialog with the weekday shown.
+The day-cell + button has been removed; the toolbar add control remains.
+Pending timed tasks automatically become «زمان دیگر» after their scheduled instant;
+untimed tasks change after the end of their day. The round status indicator updates
+while running in the tray, independently of notification permission, and catches up
+after restart or resume. Completed and cancelled tasks are preserved.
 
 The current emblem is `logos/cap-todo-emblem.png`, a transparent cutout adaptation
 of the supplied logo. Windows/macOS icons use its alpha channel; Android includes

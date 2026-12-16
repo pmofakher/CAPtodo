@@ -121,6 +121,7 @@ void main() {
     TestStorage storage,
     DateTime today, {
     Size size = const Size(1440, 1000),
+    MaterialTapTargetSize tapTargetSize = MaterialTapTargetSize.shrinkWrap,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -128,6 +129,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(
       MaterialApp(
+        theme: ThemeData(materialTapTargetSize: tapTargetSize),
         home: CalendarScreen(storage: storage, today: today),
       ),
     );
@@ -321,6 +323,7 @@ void main() {
         storage,
         DateTime(2026, 12, 28),
         size: const Size(800, 540),
+        tapTargetSize: MaterialTapTargetSize.padded,
       );
       final more = find.byKey(const ValueKey('overflow-2027-01-01'));
       expect(more.hitTestable(), findsOneWidget);

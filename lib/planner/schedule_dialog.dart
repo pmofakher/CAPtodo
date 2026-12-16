@@ -23,10 +23,12 @@ class ScheduleDialog extends StatefulWidget {
     required this.medication,
     required this.jalali,
     this.today,
+    this.use24HourFormat = false,
   });
 
   final bool medication;
   final bool jalali;
+  final bool use24HourFormat;
   final DateTime? today;
 
   @override
@@ -63,8 +65,13 @@ class _ScheduleDialogState extends State<ScheduleDialog> {
         minute: (replacing ?? 0) % 60,
       ),
       builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
-        child: child!,
+        data: MediaQuery.of(context)
+            .copyWith(alwaysUse24HourFormat: widget.use24HourFormat),
+        child: Localizations.override(
+          context: context,
+          locale: const Locale('en'),
+          child: child!,
+        ),
       ),
     );
     if (value == null || !mounted) return;
@@ -250,7 +257,12 @@ class _ScheduleDialogState extends State<ScheduleDialog> {
                   children: [
                     ..._times.map(
                       (time) => InputChip(
-                        label: Text(clockLabel(time)),
+                        label: Text(
+                          clockLabel(
+                            time,
+                            use24HourFormat: widget.use24HourFormat,
+                          ),
+                        ),
                         onPressed: () => _time(replacing: time),
                         onDeleted: widget.medication
                             ? () => setState(() => _times.remove(time))

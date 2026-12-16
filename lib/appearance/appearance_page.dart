@@ -20,17 +20,14 @@ class AppearancePage extends StatelessWidget {
           const Text('رنگی که به روزت می‌آید را انتخاب کن.'),
           const SizedBox(height: 20),
           SwitchListTile.adaptive(
-            key: const Key('dark-mode'),
-            title: const Text('حالت شب'),
-            subtitle: Text(
-              capPalettes[controller.data.themeIndex].dark
-                  ? 'پالت انتخابی تو خودش زمینه تیره دارد.'
-                  : 'سرخ، طلایی و سرمه‌ای روی زمینه تیره',
+            key: const Key('time-format'),
+            title: const Text('ساعت ۲۴ ساعته'),
+            subtitle: const Text('پیش‌فرض: ۱۲ ساعته با AM / PM'),
+            secondary: const Icon(Icons.schedule),
+            value: controller.data.use24HourFormat,
+            onChanged: (value) => controller.update(
+              controller.data.copyWith(use24HourFormat: value),
             ),
-            secondary: const Icon(Icons.dark_mode_outlined),
-            value: controller.data.darkMode,
-            onChanged: (value) =>
-                controller.update(controller.data.copyWith(darkMode: value)),
           ),
           const SizedBox(height: 20),
           Wrap(
@@ -55,10 +52,7 @@ class AppearancePage extends StatelessWidget {
                   child: InkWell(
                     key: ValueKey('theme-$index'),
                     onTap: () => controller.update(
-                      controller.data.copyWith(
-                        themeIndex: index,
-                        darkMode: false,
-                      ),
+                      controller.data.copyWith(themeIndex: index),
                     ),
                     child: Column(
                       children: [
@@ -117,7 +111,7 @@ class AppearancePage extends StatelessWidget {
                         ListTile(
                           title: Text(palette.name),
                           trailing: Icon(
-                            selected && !controller.data.darkMode
+                            selected
                                 ? Icons.check_circle
                                 : Icons.circle_outlined,
                           ),

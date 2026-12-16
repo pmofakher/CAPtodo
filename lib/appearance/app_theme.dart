@@ -125,24 +125,28 @@ Color _foregroundTone(Color swatch, List<Color> backgrounds) {
 
 ThemeData capTheme(int index, bool dark) {
   final palette = capPalettes[index.clamp(0, capPalettes.length - 1)];
-  final secondarySurface = Color.lerp(palette.gold, palette.canvas, .86)!;
+  final isDark = dark || palette.dark;
+  final canvas = dark && !palette.dark
+      ? Color.lerp(palette.navy, Colors.black, .72)!
+      : palette.canvas;
+  final secondarySurface = Color.lerp(
+    palette.gold,
+    canvas,
+    isDark ? .92 : .86,
+  )!;
   final base = ColorScheme.fromSeed(
     seedColor: palette.primary,
-    brightness: palette.dark ? Brightness.dark : Brightness.light,
+    brightness: isDark ? Brightness.dark : Brightness.light,
   );
-  final low = palette.dark
-      ? Color.lerp(palette.navy, palette.canvas, .75)!
-      : Color.lerp(palette.canvas, Colors.white, .65)!;
-  final middle = Color.lerp(
-    palette.navy,
-    palette.canvas,
-    palette.dark ? .65 : .95,
-  )!;
-  final high = palette.dark
-      ? palette.panel ?? Color.lerp(palette.navy, palette.canvas, .35)!
-      : Color.lerp(palette.navy, palette.canvas, .91)!;
+  final low = isDark
+      ? Color.lerp(palette.navy, canvas, .75)!
+      : Color.lerp(canvas, Colors.white, .65)!;
+  final middle = Color.lerp(palette.navy, canvas, isDark ? .65 : .95)!;
+  final high = isDark
+      ? palette.panel ?? Color.lerp(palette.navy, canvas, .35)!
+      : Color.lerp(palette.navy, canvas, .91)!;
   final backgrounds = [
-    palette.canvas,
+    canvas,
     low,
     middle,
     high,
@@ -151,23 +155,21 @@ ThemeData capTheme(int index, bool dark) {
   ];
   final primary = _foregroundTone(palette.primary, backgrounds);
   final secondary = _foregroundTone(palette.gold, backgrounds);
-  final scheme = dark
-      ? _nightScheme()
-      : base.copyWith(
-          primary: primary,
-          onPrimary: _ink(primary),
-          secondary: secondary,
-          onSecondary: _ink(secondary),
-          secondaryContainer: secondarySurface,
-          onSecondaryContainer: _ink(secondarySurface),
-          tertiary: palette.navy,
-          onTertiary: palette.dark ? palette.primary : _ink(palette.navy),
-          surface: palette.canvas,
-          onSurface: _ink(palette.canvas),
-          surfaceContainerLow: low,
-          surfaceContainer: middle,
-          surfaceContainerHigh: high,
-        );
+  final scheme = base.copyWith(
+    primary: primary,
+    onPrimary: _ink(primary),
+    secondary: secondary,
+    onSecondary: _ink(secondary),
+    secondaryContainer: secondarySurface,
+    onSecondaryContainer: _ink(secondarySurface),
+    tertiary: palette.navy,
+    onTertiary: _ink(palette.navy),
+    surface: canvas,
+    onSurface: _ink(canvas),
+    surfaceContainerLow: low,
+    surfaceContainer: middle,
+    surfaceContainerHigh: high,
+  );
   final fill = dark ? scheme.primary : palette.primary;
   return ThemeData(
     useMaterial3: true,
@@ -192,25 +194,3 @@ ThemeData capTheme(int index, bool dark) {
     ),
   );
 }
-
-// Keep the separate night switch's established appearance, without exposing the
-// removed emblem preset in the selectable catalog.
-ColorScheme _nightScheme() =>
-    ColorScheme.fromSeed(
-      seedColor: const Color(0xFF9F342C),
-      brightness: Brightness.dark,
-    ).copyWith(
-      primary: const Color(0xFFF2A397),
-      onPrimary: const Color(0xFF461511),
-      secondary: const Color(0xFFEAC16B),
-      onSecondary: const Color(0xFF302208),
-      secondaryContainer: const Color(0xFF3B301C),
-      onSecondaryContainer: const Color(0xFFFFE4AC),
-      tertiary: const Color(0xFF111C2C),
-      onTertiary: const Color(0xFFFFE5B0),
-      surface: const Color(0xFF101216),
-      onSurface: const Color(0xFFF0EAE2),
-      surfaceContainerLow: const Color(0xFF191D24),
-      surfaceContainer: const Color(0xFF222733),
-      surfaceContainerHigh: const Color(0xFF2C3240),
-    );

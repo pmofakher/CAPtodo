@@ -8,6 +8,7 @@ import '../calendar/calendar_storage.dart';
 import '../reminders/desktop_bridge.dart';
 import '../reminders/reminder_engine.dart';
 import 'planner_controller.dart';
+import 'overdue_tasks.dart';
 import 'schedule_pages.dart';
 import 'advice_page.dart';
 import 'shortcuts_page.dart';
@@ -46,6 +47,7 @@ class _PlannerShellState extends State<PlannerShell>
   );
   late final _delivery = widget.delivery ?? DesktopBridge();
   late final _reminders = ReminderEngine(_controller, _delivery);
+  late final _overdue = OverdueTaskMonitor(_controller);
   late final CloudDrive _drive = widget.drive ?? GoogleDriveStore();
   late final _sync = SyncController(
     _controller,
@@ -81,6 +83,8 @@ class _PlannerShellState extends State<PlannerShell>
       setState(() {
         _loading = false;
       });
+      await _overdue.start();
+      if (!mounted) return;
       await _reminders.start();
     } catch (_) {
       if (mounted) {
@@ -139,12 +143,16 @@ class _PlannerShellState extends State<PlannerShell>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _publicAdvice.updateDailyMessage();
+    if (state == AppLifecycleState.resumed) {
+      _publicAdvice.updateDailyMessage();
+      _overdue.tick();
+    }
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _overdue.dispose();
     _reminders.dispose();
     _sync.dispose();
     if (widget.publicAdvice == null) _publicAdvice.dispose();

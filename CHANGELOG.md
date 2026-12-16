@@ -1,5 +1,38 @@
 # CAP ToDo — گزارش تغییرات / Changelog
 
+## 0.0.14+14 — 2026-12-16
+
+- فارسی: تسک در انتظار، پس از گذشت ساعتش خودکار به «زمان دیگر» با نشان دایره‌ای
+  تبدیل می‌شود؛ تسک بدون ساعت پس از پایان روز. بررسی هنگام اجرا، کنار ساعت و پس
+  از بازگشت برنامه انجام می‌شود و به مجوز اعلان وابسته نیست. تسک‌های انجام‌شده
+  یا لغوشده حفظ می‌شوند و تغییر وضعیت ذخیره می‌شود.
+- English: Automatically defer expired pending tasks, using their round status
+  indicator. Untimed tasks expire at the end of their calendar day. A separate
+  monitor catches up on launch/resume and runs in the tray without notification
+  permission. Completed/cancelled tasks and task metadata remain intact.
+- فارسی: قالب ساعت ۱۲/۲۴ ساعته در تنظیمات ذخیره و همگام می‌شود؛ پیش‌فرض ۱۲ ساعته
+  است. انتخاب AM/PM در پنجره زمان تسک اضافه شد؛ تقویم، دارو، روتین و متن اعلان‌ها
+  قالب انتخابی را رعایت می‌کنند. نیمه‌شب و ظهر زمان اصلی را درست نگه می‌دارند.
+- English: Persist and sync a 12/24-hour preference, defaulting to 12-hour AM/PM.
+  Task scheduling exposes AM/PM, with matching calendar, recurring schedule and
+  notification formatting, preserving canonical minutes including midnight/noon.
+- فارسی: دکمه افزودن داخل خانه روز حذف شد و کلیک فضای خالی حفظ شد. دکمه حالت شب
+  به نوار تقویم منتقل شد؛ هر پالت نسخه تاریک متناسب با خودش دارد. تغییر پالت
+  حالت شب را خاموش نمی‌کند. دکمه نمایش تسک‌های پنهان در صفحه کوتاه موبایل حفظ شد.
+- English: Remove day-cell add buttons while preserving blank-day creation and
+  overflow access. Move night toggle to the calendar toolbar, derive dark colors
+  per palette and retain night selection when switching palettes. Preserve the
+  compact overflow button's shrink-wrap touch target on mobile defaults.
+- فارسی: بررسی Flutter بدون خطا؛ هر ۷۷ تست موفق و تست نمای کوتاه با اندازه هدف لمس
+  موبایل نیز موفق شد. پیش‌نمایش تقویم شب و انتخاب AM/PM بررسی و بازبینی مستقل کد
+  انجام شد. ساخت Release ویندوز 0.0.14+14 موفق؛ نتیجه ساخت universal مک در CI
+  همین کامیت ثبت می‌شود.
+- English: Flutter analysis reports no issues; all 77 tests pass, including new
+  overdue/time-format checks. Short six-week layout passes with padded mobile
+  targets; inspected dark-calendar and AM/PM previews and completed independent
+  review. Windows Release 0.0.14+14 builds successfully; universal macOS validation
+  is recorded in this commit's CI run.
+
 ## 0.0.13+13 — 2026-12-16
 
 - فارسی: شش پالت تصاویر color combos به تنظیمات اضافه و تم «نشان» حذف شد.

@@ -249,6 +249,7 @@ class CalendarData {
     this.advice = const [],
     this.themeIndex = 0,
     this.darkMode = false,
+    this.use24HourFormat = false,
   });
 
   final List<CalendarTask> tasks;
@@ -262,6 +263,7 @@ class CalendarData {
   final List<String> advice;
   final int themeIndex;
   final bool darkMode;
+  final bool use24HourFormat;
 
   CalendarData copyWith({
     List<CalendarTask>? tasks,
@@ -275,6 +277,7 @@ class CalendarData {
     List<String>? advice,
     int? themeIndex,
     bool? darkMode,
+    bool? use24HourFormat,
   }) => CalendarData(
     tasks: tasks ?? this.tasks,
     firstWeekday: firstWeekday ?? this.firstWeekday,
@@ -287,6 +290,7 @@ class CalendarData {
     advice: advice ?? this.advice,
     themeIndex: themeIndex ?? this.themeIndex,
     darkMode: darkMode ?? this.darkMode,
+    use24HourFormat: use24HourFormat ?? this.use24HourFormat,
   );
 
   Map<String, Object?> toJson() => {
@@ -303,6 +307,7 @@ class CalendarData {
     'themeIndex': themeIndex,
     'themeId': themeIdentity(themeIndex),
     'darkMode': darkMode,
+    'use24HourFormat': use24HourFormat,
   };
 
   factory CalendarData.fromJson(Map<String, dynamic> json) {
@@ -333,6 +338,7 @@ class CalendarData {
       advice: (json['advice'] as List? ?? []).cast<String>(),
       themeIndex: restoreThemeIndex(json['themeId'], json['themeIndex']),
       darkMode: json['darkMode'] as bool? ?? false,
+      use24HourFormat: json['use24HourFormat'] as bool? ?? false,
     );
   }
 }
