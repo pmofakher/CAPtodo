@@ -1,5 +1,23 @@
 # CAP ToDo — گزارش تغییرات / Changelog
 
+## 0.0.17+17 — 2026-12-16
+
+- فارسی: خواندن اثر انگشت امضا با قالب جدید Build Tools 37 سازگار شد. اجرای
+  قبلی APK Release را ساخت و امضا تأیید شد، اما بسته‌بندی برچسب جدید V3.0 Signer
+  را نمی‌شناخت. مشکل با همان ابزار محلی بازتولید شد؛ اکنون قالب‌های جدید، قدیمی
+  و بازه SDK خوانده و همه گواهی‌ها با کلید اصلی مقایسه می‌شوند.
+- English: Support build-tools 37's scheme-labelled certificate output alongside
+  numbered and SDK-range labels. The preceding run compiled a signed Release APK
+  and passed native signature verification, but packaging could not parse its
+  V3.0 Signer label. Reproduced that exact output locally before fixing the parser.
+- فارسی: چهار تست پایتون برای قالب واقعی ابزار، قالب‌های قدیمی، تکرار گواهی در
+  چند روش امضا و رد گواهی اضافی/اشتباه اضافه شد و در CI اجرا می‌شود. هیچ APK از
+  اجرای ناموفق منتشر نشد. خروجی نهایی هر سه سیستم‌عامل هم‌نسخه منتشر می‌شود.
+- English: Added four CI tests for real/current and legacy labels, repeated
+  schemes, and rejection of missing, extra or incorrect certificates/public-key
+  hashes. No APK from a failed run was published. All three final release binaries
+  use this same version; native validation results are recorded in Actions.
+
 ## 0.0.16+16 — 2026-12-16
 
 - فارسی: راه‌اندازی SDK اندروید در Actions اصلاح شد. نصب بسته قدیمی و حذف‌شده

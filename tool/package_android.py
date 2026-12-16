@@ -10,6 +10,20 @@ import subprocess
 import zipfile
 
 
+def verify_certificate(output, expected):
+    # Current build-tools label signers by scheme ("V3.0 Signer:"), while
+    # older tools use numbered or SDK-range labels. Compare every certificate,
+    # not public-key hashes or only the first matching signer.
+    digests = {
+        value.lower() for value in re.findall(
+            r"^.*\bSigner\b.*\bcertificate SHA-256 digest:\s*([0-9a-f]{64})\s*$",
+            output, re.MULTILINE | re.IGNORECASE,
+        )
+    }
+    if digests != {expected.lower()}:
+        raise ValueError("APK is not signed with the expected release certificate")
+
+
 def main():
     root = Path(__file__).resolve().parent.parent
     version, build = re.search(
@@ -32,9 +46,7 @@ def main():
         env={**os.environ, "CAPTODO_KEYSTORE_PASSWORD": signing["password"]},
     )
     expected = hashlib.sha256(certificate).hexdigest()
-    actual = re.search(r"Signer #1 certificate SHA-256 digest: ([0-9a-f]+)", signed).group(1)
-    if actual != expected:
-        raise ValueError("APK is not signed with the expected release certificate")
+    verify_certificate(signed, expected)
     badging = subprocess.check_output([str(build_tools / "aapt"), "dump", "badging", str(apk)], text=True)
     metadata = dict(re.findall(r"(\w+)='([^']*)'", badging.splitlines()[0]))
     if metadata.get("name") != "com.pmofakher.captodo" or metadata.get("versionName") != version or metadata.get("versionCode") != build:

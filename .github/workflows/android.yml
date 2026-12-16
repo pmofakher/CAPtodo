@@ -33,6 +33,7 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
+      - run: python3 -m unittest discover -s tool/tests -v
       - name: Configure release signing and Android sign-in
         env:
           CAPTODO_ANDROID_SIGNING_JSON: ${{ secrets.CAPTODO_ANDROID_SIGNING_JSON }}
