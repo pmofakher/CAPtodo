@@ -1,5 +1,14 @@
 # CAP ToDo — گزارش تغییرات / Changelog
 
+## 0.0.19+19 — 2026-12-18
+
+- فارسی: شناسهٔ کامل و تأییدشدهٔ اکشن بارگذاری بستهٔ ویندوز ثبت شد. اجرای
+  قبلی در مرحلهٔ آماده‌سازی GitHub Actions متوقف شده بود. هر سه گردش‌کار
+  از همان شناسهٔ کامل استفاده می‌کنند.
+- English: Pin the Windows artifact uploader to the verified full action
+  commit. GitHub rejected the truncated reference before any compilation.
+  All three workflows now use the same validated uploader reference.
+
 ## 0.0.18+18 — 2026-12-18
 
 - فارسی: لیست دلخواه و ۹ دستهٔ آماده برای تسک‌ها اضافه شد. عضویت و وضعیت

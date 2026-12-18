@@ -51,7 +51,7 @@ jobs:
           if (!$versionLine) { throw 'Version missing from pubspec.yaml' }
           $version = $versionLine.Matches[0].Groups[1].Value
           "name=CAP-ToDo-$version-windows-x64" >> $env:GITHUB_OUTPUT
-      - uses: actions/upload-artifact@ea165f8d65e75b75af677262 # v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: ${{ steps.bundle.outputs.name }}
           path: build/windows/x64/runner/Release/
