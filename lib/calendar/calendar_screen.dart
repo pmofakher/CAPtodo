@@ -9,6 +9,8 @@ import 'calendar_models.dart';
 import 'time_format.dart';
 import 'calendar_storage.dart';
 import 'task_dialog.dart';
+import '../planner/planner_progress.dart';
+import 'task_result_tile.dart';
 import 'task_copy.dart';
 import 'task_date_picker.dart';
 import '../planner/occurrences.dart';
@@ -47,6 +49,8 @@ class _CalendarScreenState extends State<CalendarScreen>
   bool _dragCancelled = false;
   bool _dragIsCopy = false;
   int _copySequence = 0;
+  bool _searchOpen = false;
+  String _query = '';
 
   bool get _altPressed => HardwareKeyboard.instance.isAltPressed;
   bool get _ctrlPressed => HardwareKeyboard.instance.isControlPressed;
@@ -306,6 +310,7 @@ class _CalendarScreenState extends State<CalendarScreen>
         jalali: _data.jalali,
         firstWeekday: _data.firstWeekday,
         use24HourFormat: _data.use24HourFormat,
+        taskLists: _data.taskLists,
       ),
     );
     if (task == null || !mounted) return;
@@ -321,7 +326,7 @@ class _CalendarScreenState extends State<CalendarScreen>
   }
 
   void _toggle(CalendarTask task) {
-    setState(() => _data = toggleEntry(_data, task));
+    setState(() => _data = toggleEntry(_data, task, today: _today));
     _persist();
   }
 
@@ -334,6 +339,7 @@ class _CalendarScreenState extends State<CalendarScreen>
         firstWeekday: _data.firstWeekday,
         use24HourFormat: _data.use24HourFormat,
         task: task,
+        taskLists: _data.taskLists,
       ),
     );
     if (result == null || !mounted) return;
@@ -348,7 +354,7 @@ class _CalendarScreenState extends State<CalendarScreen>
   }
 
   Future<void> _setTaskStatus(CalendarTask task, TaskStatus status) async {
-    var changed = task.copyWith(status: status);
+    var changed = task.withStatus(status);
     if (status == TaskStatus.deferred) {
       final schedule = await pickTaskSchedule(
         context,
@@ -546,6 +552,7 @@ class _CalendarScreenState extends State<CalendarScreen>
               ),
               child: _toolbar(),
             ),
+            if (_searchOpen) _searchPanel(),
             _selectionBar(),
             if (_saveError != null)
               MaterialBanner(
@@ -647,6 +654,51 @@ class _CalendarScreenState extends State<CalendarScreen>
     );
   }
 
+  Widget _searchPanel() {
+    final results = searchTasks(_data.tasks, _query);
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+            child: TextField(
+              key: const Key('task-search-input'),
+              autofocus: true,
+              onChanged: (value) => setState(() => _query = value),
+              decoration: const InputDecoration(
+                hintText: 'عنوان، یادداشت یا زیرتسک را جست‌وجو کن',
+                prefixIcon: Icon(Icons.search),
+              ),
+            ),
+          ),
+          if (normalizePlannerText(_query).isNotEmpty)
+            if (results.isEmpty)
+              const Padding(
+                padding: EdgeInsets.all(8),
+                child: Text('تسکی پیدا نشد.'),
+              )
+            else
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.sizeOf(context).height * .22,
+                ),
+                child: ListView.builder(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  shrinkWrap: true,
+                  itemCount: results.length,
+                  itemBuilder: (_, index) => TaskResultTile(
+                    task: results[index],
+                    jalali: _data.jalali,
+                    onTap: () => _editTask(results[index]),
+                  ),
+                ),
+              ),
+        ],
+      ),
+    );
+  }
+
   Widget _selectionBar() => SizedBox(
     height: 34,
     child: Padding(
@@ -725,6 +777,15 @@ class _CalendarScreenState extends State<CalendarScreen>
           spacing: 6,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
+            IconButton.outlined(
+              key: const Key('task-search'),
+              tooltip: _searchOpen ? 'بستن جست‌وجو' : 'جست‌وجوی تسک‌ها',
+              onPressed: () => setState(() {
+                _searchOpen = !_searchOpen;
+                if (!_searchOpen) _query = '';
+              }),
+              icon: Icon(_searchOpen ? Icons.close : Icons.search, size: 20),
+            ),
             IconButton.outlined(
               key: const Key('dark-mode'),
               tooltip: _data.darkMode ? 'حالت روز' : 'حالت شب',

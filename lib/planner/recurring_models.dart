@@ -107,6 +107,8 @@ class Routine {
     required this.minutes,
     required this.durationMinutes,
     required this.weekdays,
+    this.weeklyGoal,
+    this.monthlyGoal,
     this.icon = 'exercise',
     this.completed = const {},
     this.active = true,
@@ -119,13 +121,19 @@ class Routine {
   final int minutes;
   final int durationMinutes;
   final Set<int> weekdays;
+  final int? weeklyGoal;
+  final int? monthlyGoal;
   final String icon;
   final Set<String> completed;
   final bool active;
   final bool reminder;
 
+  bool get flexible => weeklyGoal != null || monthlyGoal != null;
+  bool canCheckOn(DateTime date) =>
+      calendarDayDistance(start, date) >= 0 &&
+      (flexible || weekdays.contains(date.weekday));
   bool occursOn(DateTime date) =>
-      calendarDayDistance(start, date) >= 0 && weekdays.contains(date.weekday);
+      completed.contains(dayId(date)) || (!flexible && canCheckOn(date));
   DateTime dueOn(DateTime date) =>
       DateTime(date.year, date.month, date.day, minutes ~/ 60, minutes % 60);
   Routine copyWith({Set<String>? completed, bool? active, bool? reminder}) =>
@@ -136,6 +144,8 @@ class Routine {
         minutes: minutes,
         durationMinutes: durationMinutes,
         weekdays: weekdays,
+        weeklyGoal: weeklyGoal,
+        monthlyGoal: monthlyGoal,
         icon: icon,
         completed: completed ?? this.completed,
         active: active ?? this.active,
@@ -149,6 +159,8 @@ class Routine {
     'minutes': minutes,
     'durationMinutes': durationMinutes,
     'weekdays': weekdays.toList()..sort(),
+    if (weeklyGoal != null) 'weeklyGoal': weeklyGoal,
+    if (monthlyGoal != null) 'monthlyGoal': monthlyGoal,
     'icon': icon,
     'completed': completed.toList()..sort(),
     'active': active,
@@ -159,7 +171,12 @@ class Routine {
     final days = (json['weekdays'] as List).cast<int>().toSet();
     final minutes = json['minutes'] as int;
     final duration = json['durationMinutes'] as int;
-    if (days.isEmpty ||
+    final weeklyGoal = json['weeklyGoal'] as int?;
+    final monthlyGoal = json['monthlyGoal'] as int?;
+    if ((days.isEmpty && weeklyGoal == null && monthlyGoal == null) ||
+        (weeklyGoal != null && (weeklyGoal < 1 || weeklyGoal > 7)) ||
+        (monthlyGoal != null && (monthlyGoal < 1 || monthlyGoal > 31)) ||
+        (weeklyGoal != null && monthlyGoal != null) ||
         days.any((d) => d < 1 || d > 7) ||
         minutes < 0 ||
         minutes >= 1440 ||
@@ -173,6 +190,8 @@ class Routine {
       minutes: minutes,
       durationMinutes: duration,
       weekdays: days,
+      weeklyGoal: weeklyGoal,
+      monthlyGoal: monthlyGoal,
       icon: json['icon'] as String,
       completed: (json['completed'] as List).cast<String>().toSet(),
       active: json['active'] as bool,

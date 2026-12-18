@@ -44,7 +44,7 @@ List<CalendarTask> entriesOn(
           id: 'routine:${routine.id}:${dayId(date)}',
           date: dateOnly(date),
           title: routine.name,
-          minutes: routine.minutes,
+          minutes: routine.flexible ? null : routine.minutes,
           durationMinutes: routine.durationMinutes,
           color: 1,
           completed: completed,
@@ -59,7 +59,35 @@ List<CalendarTask> entriesOn(
   return result;
 }
 
-CalendarData toggleEntry(CalendarData data, CalendarTask entry) {
+CalendarData toggleRoutineOn(
+  CalendarData data,
+  String id,
+  DateTime date, {
+  DateTime? today,
+}) {
+  final key = dayId(date);
+  final allowNewCheck = !dateOnly(date)
+      .isAfter(dateOnly(today ?? DateTime.now()));
+  return data.copyWith(
+    routines: data.routines.map((routine) {
+      if (routine.id != id) return routine;
+      final completed = {...routine.completed};
+      if (!completed.remove(key)) {
+        if (!allowNewCheck || !routine.active || !routine.canCheckOn(date)) {
+          return routine;
+        }
+        completed.add(key);
+      }
+      return routine.copyWith(completed: completed);
+    }).toList(),
+  );
+}
+
+CalendarData toggleEntry(
+  CalendarData data,
+  CalendarTask entry, {
+  DateTime? today,
+}) {
   switch (entry.kind) {
     case EntryKind.task:
       return data.copyWith(
@@ -79,14 +107,6 @@ CalendarData toggleEntry(CalendarData data, CalendarTask entry) {
         }).toList(),
       );
     case EntryKind.routine:
-      return data.copyWith(
-        routines: data.routines.map((routine) {
-          if (routine.id != entry.sourceId) return routine;
-          final done = {...routine.completed};
-          final key = dayId(entry.date);
-          if (!done.remove(key)) done.add(key);
-          return routine.copyWith(completed: done);
-        }).toList(),
-      );
+      return toggleRoutineOn(data, entry.sourceId!, entry.date, today: today);
   }
 }

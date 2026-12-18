@@ -74,6 +74,7 @@ class SyncController extends ChangeNotifier {
     final base = await preferences.read(drive.account!);
     final hasContent =
         initial.tasks.isNotEmpty ||
+        initial.taskLists.isNotEmpty ||
         initial.medications.isNotEmpty ||
         initial.routines.isNotEmpty ||
         initial.advice.isNotEmpty ||

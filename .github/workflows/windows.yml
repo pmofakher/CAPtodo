@@ -1,0 +1,58 @@
+name: Build Windows
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: subosito/flutter-action@835556bdbcaad4a6dc140fd68af2662b10a53df4 # v2
+        with:
+          flutter-version: '3.47.9'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Configure desktop sign-in
+        shell: pwsh
+        env:
+          CAPTODO_GOOGLE_OAUTH_JSON: ${{ secrets.CAPTODO_GOOGLE_OAUTH_JSON }}
+        run: |
+          $desktopDefines = $env:CAPTODO_GOOGLE_OAUTH_JSON
+          if ([string]::IsNullOrWhiteSpace($desktopDefines)) {
+            $desktopDefines = '{}'
+          }
+          $desktopDefines | ConvertFrom-Json | Out-Null
+          Set-Content -LiteralPath 'config/google_oauth.json' -Value $desktopDefines -Encoding utf8NoBOM
+      - name: Build Windows x64 release
+        run: flutter build windows --release --dart-define-from-file=config/google_oauth.json
+      - name: Verify the Windows bundle
+        id: bundle
+        shell: pwsh
+        run: |
+          $release = 'build/windows/x64/runner/Release'
+          foreach ($file in @('captodo.exe', 'flutter_windows.dll', 'data/app.so', 'data/icudtl.dat')) {
+            if (!(Test-Path -LiteralPath (Join-Path $release $file) -PathType Leaf)) {
+              throw "Build output missing $file"
+            }
+          }
+          $versionLine = Select-String -LiteralPath 'pubspec.yaml' -Pattern '^version: ([0-9.]+)\+[0-9]+$'
+          if (!$versionLine) { throw 'Version missing from pubspec.yaml' }
+          $version = $versionLine.Matches[0].Groups[1].Value
+          "name=CAP-ToDo-$version-windows-x64" >> $env:GITHUB_OUTPUT
+      - uses: actions/upload-artifact@ea165f8d65e75b75af677262 # v4
+        with:
+          name: ${{ steps.bundle.outputs.name }}
+          path: build/windows/x64/runner/Release/
+          if-no-files-found: error

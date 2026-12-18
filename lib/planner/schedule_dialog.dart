@@ -24,12 +24,14 @@ class ScheduleDialog extends StatefulWidget {
     required this.jalali,
     this.today,
     this.use24HourFormat = false,
+    this.routine,
   });
 
   final bool medication;
   final bool jalali;
   final bool use24HourFormat;
   final DateTime? today;
+  final Routine? routine;
 
   @override
   State<ScheduleDialog> createState() => _ScheduleDialogState();
@@ -37,15 +39,31 @@ class ScheduleDialog extends StatefulWidget {
 
 class _ScheduleDialogState extends State<ScheduleDialog> {
   final _form = GlobalKey<FormState>();
-  final _name = TextEditingController();
+  late final _name = TextEditingController(text: widget.routine?.name);
   final _count = TextEditingController(text: '30');
   final _interval = TextEditingController(text: '1');
-  final _duration = TextEditingController(text: '30');
-  late DateTime _start = dateOnly(widget.today ?? DateTime.now());
-  final _times = <int>[9 * 60];
-  final _weekdays = <int>{1, 2, 3, 4, 5, 6, 7};
-  String _icon = 'exercise';
-  bool _reminder = true;
+  late final _duration = TextEditingController(
+    text: (widget.routine?.durationMinutes ?? 30).toString(),
+  );
+  late final _goal = TextEditingController(
+    text: (widget.routine?.weeklyGoal ?? widget.routine?.monthlyGoal ?? 5)
+        .toString(),
+  );
+  late int _mode = widget.routine?.weeklyGoal != null
+      ? 1
+      : widget.routine?.monthlyGoal != null
+      ? 2
+      : 0;
+  late DateTime _start =
+      widget.routine?.start ?? dateOnly(widget.today ?? DateTime.now());
+  late final _times = <int>[widget.routine?.minutes ?? 9 * 60];
+  late final _weekdays = <int>{
+    ...((widget.routine?.flexible ?? true)
+        ? const {1, 2, 3, 4, 5, 6, 7}
+        : widget.routine!.weekdays),
+  };
+  late String _icon = widget.routine?.icon ?? 'exercise';
+  late bool _reminder = widget.routine?.reminder ?? true;
   String? _scheduleError;
 
   @override
@@ -54,6 +72,7 @@ class _ScheduleDialogState extends State<ScheduleDialog> {
     _count.dispose();
     _interval.dispose();
     _duration.dispose();
+    _goal.dispose();
     super.dispose();
   }
 
@@ -86,7 +105,8 @@ class _ScheduleDialogState extends State<ScheduleDialog> {
 
   void _save() {
     if (!_form.currentState!.validate()) return;
-    if (_times.isEmpty || (!widget.medication && _weekdays.isEmpty)) {
+    if (_times.isEmpty ||
+        (!widget.medication && _mode == 0 && _weekdays.isEmpty)) {
       setState(() => _scheduleError = 'حداقل یک ساعت و یک روز انتخاب کنید.');
       return;
     }
@@ -108,14 +128,18 @@ class _ScheduleDialogState extends State<ScheduleDialog> {
       Navigator.pop(
         context,
         Routine(
-          id: id,
+          id: widget.routine?.id ?? id,
           name: _name.text.trim(),
           start: _start,
           minutes: _times.single,
           durationMinutes: positiveNumber(_duration.text, 1440)!,
-          weekdays: Set.of(_weekdays),
+          weekdays: _mode == 0 ? Set.of(_weekdays) : const {},
+          weeklyGoal: _mode == 1 ? positiveNumber(_goal.text, 7) : null,
+          monthlyGoal: _mode == 2 ? positiveNumber(_goal.text, 31) : null,
+          completed: widget.routine?.completed ?? const {},
+          active: widget.routine?.active ?? true,
           icon: _icon,
-          reminder: _reminder,
+          reminder: _mode == 0 && _reminder,
         ),
       );
     }
@@ -140,7 +164,13 @@ class _ScheduleDialogState extends State<ScheduleDialog> {
   Widget build(BuildContext context) => Directionality(
     textDirection: TextDirection.rtl,
     child: AlertDialog(
-      title: Text(widget.medication ? 'دوره داروی جدید' : 'روتین جدید'),
+      title: Text(
+        widget.medication
+            ? 'دوره داروی جدید'
+            : widget.routine == null
+            ? 'روتین جدید'
+            : 'ویرایش روتین',
+      ),
       content: SizedBox(
         width: 470,
         child: SingleChildScrollView(
@@ -162,6 +192,25 @@ class _ScheduleDialogState extends State<ScheduleDialog> {
                       ? 'نام را وارد کنید'
                       : null,
                 ),
+                if (!widget.medication && widget.routine == null)
+                  Wrap(
+                    spacing: 6,
+                    children: [
+                      for (final (label, icon) in const [
+                        ('خواندن کتاب', 'book'),
+                        ('رفتن سر کار', 'work'),
+                        ('مدیتیشن', 'meditation'),
+                        ('تمرین / باشگاه', 'gym'),
+                      ])
+                        ActionChip(
+                          label: Text(label),
+                          onPressed: () => setState(() {
+                            _name.text = label;
+                            _icon = icon;
+                          }),
+                        ),
+                    ],
+                  ),
                 const SizedBox(height: 12),
                 if (widget.medication) ...[
                   _number(
@@ -206,25 +255,52 @@ class _ScheduleDialogState extends State<ScheduleDialog> {
                         .toList(),
                   ),
                   const SizedBox(height: 16),
-                  const Text('روزهای تکرار'),
-                  Wrap(
-                    spacing: 5,
-                    children: [6, 7, 1, 2, 3, 4, 5]
-                        .map(
-                          (day) => FilterChip(
-                            label: Text(weekdayNames[day]!),
-                            selected: _weekdays.contains(day),
-                            onSelected: (selected) => setState(() {
-                              if (selected) {
-                                _weekdays.add(day);
-                              } else {
-                                _weekdays.remove(day);
-                              }
-                            }),
-                          ),
-                        )
-                        .toList(),
+                  DropdownButtonFormField<int>(
+                    key: const Key('routine-mode'),
+                    initialValue: _mode,
+                    isExpanded: true,
+                    decoration: const InputDecoration(labelText: 'نوع برنامه'),
+                    items: const [
+                      DropdownMenuItem(
+                        value: 0,
+                        child: Text('روزهای مشخص هفته'),
+                      ),
+                      DropdownMenuItem(value: 1, child: Text('هدف هفتگی')),
+                      DropdownMenuItem(value: 2, child: Text('هدف ماهانه')),
+                    ],
+                    onChanged: (value) => setState(() {
+                      _mode = value ?? 0;
+                      _scheduleError = null;
+                    }),
                   ),
+                  if (_mode != 0)
+                    _number(
+                      _goal,
+                      'تعداد روزهای انجام',
+                      _mode == 1 ? 7 : 31,
+                      'routine-goal',
+                    ),
+                  if (_mode == 0) ...[
+                    const Text('روزهای تکرار'),
+                    Wrap(
+                      spacing: 5,
+                      children: [6, 7, 1, 2, 3, 4, 5]
+                          .map(
+                            (day) => FilterChip(
+                              label: Text(weekdayNames[day]!),
+                              selected: _weekdays.contains(day),
+                              onSelected: (selected) => setState(() {
+                                if (selected) {
+                                  _weekdays.add(day);
+                                } else {
+                                  _weekdays.remove(day);
+                                }
+                              }),
+                            ),
+                          )
+                          .toList(),
+                    ),
+                  ],
                 ],
                 const SizedBox(height: 12),
                 OutlinedButton.icon(
@@ -248,35 +324,39 @@ class _ScheduleDialogState extends State<ScheduleDialog> {
                   style: const TextStyle(fontSize: 12),
                 ),
                 const SizedBox(height: 16),
-                Text(
-                  widget.medication ? 'ساعت‌های مصرف' : 'ساعت انجام و یادآوری',
-                ),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 6,
-                  children: [
-                    ..._times.map(
-                      (time) => InputChip(
-                        label: Text(
-                          clockLabel(
-                            time,
-                            use24HourFormat: widget.use24HourFormat,
+                if (widget.medication || _mode == 0) ...[
+                  Text(
+                    widget.medication
+                        ? 'ساعت‌های مصرف'
+                        : 'ساعت انجام و یادآوری',
+                  ),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      ..._times.map(
+                        (time) => InputChip(
+                          label: Text(
+                            clockLabel(
+                              time,
+                              use24HourFormat: widget.use24HourFormat,
+                            ),
                           ),
+                          onPressed: () => _time(replacing: time),
+                          onDeleted: widget.medication
+                              ? () => setState(() => _times.remove(time))
+                              : null,
                         ),
-                        onPressed: () => _time(replacing: time),
-                        onDeleted: widget.medication
-                            ? () => setState(() => _times.remove(time))
-                            : null,
                       ),
-                    ),
-                    if (widget.medication)
-                      ActionChip(
-                        avatar: const Icon(Icons.add, size: 16),
-                        label: const Text('افزودن ساعت'),
-                        onPressed: _time,
-                      ),
-                  ],
-                ),
+                      if (widget.medication)
+                        ActionChip(
+                          avatar: const Icon(Icons.add, size: 16),
+                          label: const Text('افزودن ساعت'),
+                          onPressed: _time,
+                        ),
+                    ],
+                  ),
+                ],
                 if (_scheduleError != null)
                   Text(
                     _scheduleError!,
@@ -284,13 +364,14 @@ class _ScheduleDialogState extends State<ScheduleDialog> {
                       color: Theme.of(context).colorScheme.error,
                     ),
                   ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('یادآوری با صدا'),
-                  subtitle: const Text('اعلان سیستم در زمان انتخاب‌شده'),
-                  value: _reminder,
-                  onChanged: (value) => setState(() => _reminder = value),
-                ),
+                if (widget.medication || _mode == 0)
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('یادآوری با صدا'),
+                    subtitle: const Text('اعلان سیستم در زمان انتخاب‌شده'),
+                    value: _reminder,
+                    onChanged: (value) => setState(() => _reminder = value),
+                  ),
               ],
             ),
           ),

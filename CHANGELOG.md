@@ -1,5 +1,33 @@
 # CAP ToDo — گزارش تغییرات / Changelog
 
+## 0.0.18+18 — 2026-12-18
+
+- فارسی: لیست دلخواه و ۹ دستهٔ آماده برای تسک‌ها اضافه شد. عضویت و وضعیت
+  هر تسک در صفحهٔ لیست و تقویم مشترک است. جست‌وجوی تقویم عنوان، یادداشت و
+  زیرتسک‌ها را با حفظ رنگ اولویت نمایش می‌دهد.
+- English: Add custom task lists and nine category templates. List and calendar
+  views share task state. Inline calendar search matches titles, notes, and
+  subtasks while showing the original priority colors.
+- فارسی: امتیاز اختیاری تسک با تاریخ انجام ثبت می‌شود. گزارش امتیاز هفتگی،
+  ماهانه و سالانه برای تاریخ انتخابی در دسترس است و برداشتن تیک امتیاز را
+  از جمع کم می‌کند.
+- English: Record optional task points on the completion date and show weekly,
+  monthly, and yearly totals for the selected date. Undoing completion removes
+  the points from the totals.
+- فارسی: روتین‌ها یک نمای کارتی با ثبت روزانه، روزهای ثابت یا هدف هفتگی/ماهانه،
+  نمایش پیشرفت و مقایسه با ماه قبل دارند. داده‌های قبلی خوانده می‌شوند و
+  گزینه‌های جدید در نسخه‌های Google Drive هم ذخیره می‌شوند.
+- English: Add a card-based routine view with daily check-ins, fixed weekdays
+  or weekly/monthly goals, progress, and previous-month comparison. Preserve
+  reads of older data and include the new fields in Drive snapshots.
+
+- فارسی: ۸۵ تست Flutter و چهار تست بسته‌بندی اندروید در بررسی محلی موفق
+  بودند. گردش‌کار ویندوز، بستهٔ Release را بعد از پوش می‌سازد و فایل‌های
+  ضروری برنامه را پیش از بارگذاری بررسی می‌کند.
+- English: All 85 Flutter tests and four Android packaging tests passed locally.
+  The Windows workflow builds a Release bundle after pushing and verifies the
+  required app files before uploading it.
+
 ## 0.0.17+17 — 2026-12-16
 
 - فارسی: خواندن اثر انگشت امضا با قالب جدید Build Tools 37 سازگار شد. اجرای

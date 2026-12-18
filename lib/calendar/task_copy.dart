@@ -51,6 +51,8 @@ List<CalendarTask> duplicateTasks(
       id: id,
       date: bundle.destinationFor(source, target),
       title: source.title,
+      listId: source.listId,
+      points: source.points,
       notes: source.notes,
       subtasks: [
         for (var index = 0; index < source.subtasks.length; index++)

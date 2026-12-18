@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../calendar/calendar_models.dart';
-import 'occurrences.dart';
+import 'routine_dashboard.dart';
 import 'planner_controller.dart';
-import 'planner_icons.dart';
 import 'recurring_models.dart';
 import 'schedule_dialog.dart';
 
@@ -19,7 +18,7 @@ class SchedulePage extends StatelessWidget {
   final bool medications;
   final DateTime? today;
 
-  Future<void> _create(BuildContext context) async {
+  Future<void> _create(BuildContext context, {Routine? routine}) async {
     final result = await showDialog<Object>(
       context: context,
       builder: (_) => ScheduleDialog(
@@ -27,6 +26,7 @@ class SchedulePage extends StatelessWidget {
         jalali: controller.data.jalali,
         use24HourFormat: controller.data.use24HourFormat,
         today: today,
+        routine: routine,
       ),
     );
     if (result is Medication) {
@@ -38,7 +38,14 @@ class SchedulePage extends StatelessWidget {
     } else if (result is Routine) {
       await controller.update(
         controller.data.copyWith(
-          routines: [...controller.data.routines, result],
+          routines: [
+            for (final item in controller.data.routines)
+              if (item.id == result.id)
+                result.copyWith(completed: item.completed, active: item.active)
+              else
+                item,
+            if (routine == null) result,
+          ],
         ),
       );
     }
@@ -111,7 +118,7 @@ class SchedulePage extends StatelessWidget {
                       Text(
                         medications
                             ? 'برنامه مصرف، موجودی و پیشرفت دوره'
-                            : 'عادت‌های کوچک، با زمان مشخص برای هر روز',
+                            : 'ثبت انجام، هدف‌ها و مقایسهٔ ماهانه',
                         style: TextStyle(
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
@@ -127,7 +134,15 @@ class SchedulePage extends StatelessWidget {
               ),
             ),
             Expanded(
-              child: medications ? _medications(context) : _routines(context),
+              child: medications
+                  ? _medications(context)
+                  : RoutineDashboard(
+                      controller: controller,
+                      today: today,
+                      onEdit: (routine) => _create(context, routine: routine),
+                      onRemove: (routine) =>
+                          _remove(context, routine.id, routine.name),
+                    ),
             ),
           ],
         ),
@@ -327,130 +342,4 @@ class SchedulePage extends StatelessWidget {
       },
     ),
   );
-
-  Widget _routines(BuildContext context) {
-    if (controller.data.routines.isEmpty) {
-      return _empty(
-        context,
-        'اولین روتین خود را بسازید.',
-        Icons.repeat_rounded,
-      );
-    }
-    final date = dateOnly(today ?? DateTime.now());
-    return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 24),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: DataTable(
-          headingRowColor: WidgetStatePropertyAll(
-            Theme.of(context).colorScheme.surfaceContainerHigh,
-          ),
-          columns: const [
-            DataColumn(label: Text('روتین')),
-            DataColumn(label: Text('روزها')),
-            DataColumn(label: Text('ساعت')),
-            DataColumn(label: Text('مدت تخمینی')),
-            DataColumn(label: Text('امروز')),
-            DataColumn(label: Text('فعال')),
-            DataColumn(label: Text('یادآوری')),
-            DataColumn(label: Text('حذف')),
-          ],
-          rows: controller.data.routines
-              .map(
-                (routine) => DataRow(
-                  cells: [
-                    DataCell(
-                      Row(
-                        children: [
-                          Icon(
-                            plannerIcon(routine.icon),
-                            color: Theme.of(context).colorScheme.secondary,
-                          ),
-                          const SizedBox(width: 10),
-                          Text(routine.name),
-                        ],
-                      ),
-                    ),
-                    DataCell(
-                      Text(
-                        routine.weekdays.length == 7
-                            ? 'هر روز'
-                            : [6, 7, 1, 2, 3, 4, 5]
-                                  .where(routine.weekdays.contains)
-                                  .map((d) => weekdayNames[d]!)
-                                  .join('، '),
-                      ),
-                    ),
-                    DataCell(
-                      Text(
-                        clockLabel(
-                          routine.minutes,
-                          use24HourFormat: controller.data.use24HourFormat,
-                        ),
-                      ),
-                    ),
-                    DataCell(Text('${routine.durationMinutes} دقیقه')),
-                    DataCell(
-                      Checkbox(
-                        value: routine.completed.contains(dayId(date)),
-                        onChanged: routine.occursOn(date) && routine.active
-                            ? (_) {
-                                final entry = entriesOn(
-                                  controller.data,
-                                  date,
-                                  showRoutines: true,
-                                ).firstWhere((e) => e.sourceId == routine.id);
-                                controller.toggle(entry);
-                              }
-                            : null,
-                      ),
-                    ),
-                    DataCell(
-                      Switch(
-                        value: routine.active,
-                        onChanged: (value) => controller.update(
-                          controller.data.copyWith(
-                            routines: controller.data.routines
-                                .map(
-                                  (r) => r.id == routine.id
-                                      ? r.copyWith(active: value)
-                                      : r,
-                                )
-                                .toList(),
-                          ),
-                        ),
-                      ),
-                    ),
-                    DataCell(
-                      Switch(
-                        value: routine.reminder,
-                        onChanged: (value) => controller.update(
-                          controller.data.copyWith(
-                            routines: controller.data.routines
-                                .map(
-                                  (r) => r.id == routine.id
-                                      ? r.copyWith(reminder: value)
-                                      : r,
-                                )
-                                .toList(),
-                          ),
-                        ),
-                      ),
-                    ),
-                    DataCell(
-                      IconButton(
-                        tooltip: 'حذف روتین',
-                        icon: const Icon(Icons.delete_outline),
-                        onPressed: () =>
-                            _remove(context, routine.id, routine.name),
-                      ),
-                    ),
-                  ],
-                ),
-              )
-              .toList(),
-        ),
-      ),
-    );
-  }
 }

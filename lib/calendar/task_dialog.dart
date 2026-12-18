@@ -53,10 +53,14 @@ class TaskDialog extends StatefulWidget {
     this.task,
     this.firstWeekday = 6,
     this.use24HourFormat = false,
+    this.taskLists = const [],
+    this.initialListId,
   });
   final DateTime date;
   final bool jalali;
   final CalendarTask? task;
+  final List<TaskList> taskLists;
+  final String? initialListId;
   final int firstWeekday;
   final bool use24HourFormat;
 
@@ -68,6 +72,21 @@ class _TaskDialogState extends State<TaskDialog> {
   final _form = GlobalKey<FormState>();
   late final _title = TextEditingController(text: widget.task?.title ?? '');
   late final _notes = TextEditingController(text: widget.task?.notes ?? '');
+  late final _points = TextEditingController(
+    text: (widget.task?.points ?? 0) > 0 ? widget.task!.points.toString() : '',
+  );
+  late String _listId = widget.task?.listId ?? widget.initialListId ?? '';
+
+  int? get _pointValue {
+    var text = _points.text.trim();
+    const persian = '۰۱۲۳۴۵۶۷۸۹';
+    const arabic = '٠١٢٣٤٥٦٧٨٩';
+    for (var i = 0; i < 10; i++) {
+      text = text.replaceAll(persian[i], '$i').replaceAll(arabic[i], '$i');
+    }
+    return text.isEmpty ? 0 : int.tryParse(text);
+  }
+
   late DateTime _date = widget.task?.date ?? widget.date;
   late int? _minutes = widget.task?.minutes;
   late int? _reminder = widget.task == null ? 10 : widget.task!.reminderMinutes;
@@ -92,6 +111,7 @@ class _TaskDialogState extends State<TaskDialog> {
   void dispose() {
     _title.dispose();
     _notes.dispose();
+    _points.dispose();
     for (final row in _subtasks) {
       row.dispose();
     }
@@ -117,7 +137,13 @@ class _TaskDialogState extends State<TaskDialog> {
   }
 
   void _submit() {
-    if (!_form.currentState!.validate()) return;
+    final points = _pointValue;
+    if (!_form.currentState!.validate() ||
+        points == null ||
+        points < 0 ||
+        points > 9999) {
+      return;
+    }
     Navigator.pop(
       context,
       CalendarTask(
@@ -125,6 +151,15 @@ class _TaskDialogState extends State<TaskDialog> {
         date: _date,
         title: _title.text.trim(),
         notes: _notes.text.trim(),
+        listId: widget.taskLists.any((list) => list.id == _listId)
+            ? _listId
+            : null,
+        points: points,
+        completedOn: _status != TaskStatus.done
+            ? null
+            : widget.task?.completed == true
+            ? widget.task!.completedOn
+            : dateOnly(DateTime.now()),
         subtasks: [
           for (final row in _subtasks)
             if (row.text.text.trim().isNotEmpty)
@@ -184,6 +219,51 @@ class _TaskDialogState extends State<TaskDialog> {
                   decoration: const InputDecoration(
                     labelText: 'یادداشت (اختیاری)',
                   ),
+                ),
+                if (widget.taskLists.isNotEmpty)
+                  DropdownButtonFormField<String>(
+                    key: const Key('task-list'),
+                    initialValue:
+                        widget.taskLists.any((list) => list.id == _listId)
+                        ? _listId
+                        : '',
+                    decoration: const InputDecoration(labelText: 'لیست'),
+                    isExpanded: true,
+                    items: [
+                      const DropdownMenuItem(
+                        value: '',
+                        child: Text('بدون لیست'),
+                      ),
+                      for (final list in widget.taskLists)
+                        DropdownMenuItem(
+                          value: list.id,
+                          child: Text(list.name),
+                        ),
+                    ],
+                    onChanged: (value) => setState(() => _listId = value ?? ''),
+                  ),
+                ExpansionTile(
+                  key: const Key('task-points-section'),
+                  maintainState: true,
+                  tilePadding: EdgeInsets.zero,
+                  initiallyExpanded: (widget.task?.points ?? 0) > 0,
+                  title: const Text('امتیاز تسک'),
+                  children: [
+                    TextFormField(
+                      key: const Key('task-points'),
+                      controller: _points,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(
+                        labelText: 'امتیاز (اختیاری)',
+                      ),
+                      validator: (_) {
+                        final value = _pointValue;
+                        return value == null || value < 0 || value > 9999
+                            ? 'عدد بین ۰ تا ۹۹۹۹ وارد کنید'
+                            : null;
+                      },
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 16),
                 const Text(

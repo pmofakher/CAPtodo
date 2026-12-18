@@ -117,12 +117,35 @@ String fullDateLabel(DateTime date, bool jalali) {
   return '${date.day} ${gregorianMonths[date.month - 1]} ${date.year}';
 }
 
+class TaskList {
+  const TaskList({required this.id, required this.name, this.template});
+
+  final String id;
+  final String name;
+  final String? template;
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'name': name,
+    if (template != null) 'template': template,
+  };
+
+  factory TaskList.fromJson(Map<String, dynamic> json) => TaskList(
+    id: json['id'] as String,
+    name: json['name'] as String,
+    template: json['template'] as String?,
+  );
+}
+
 class CalendarTask {
   const CalendarTask({
     required this.id,
     required this.date,
     required this.title,
     this.notes = '',
+    this.listId,
+    this.points = 0,
+    this.completedOn,
     this.subtasks = const [],
     this.minutes,
     this.color = 0,
@@ -140,6 +163,9 @@ class CalendarTask {
   final DateTime date;
   final String title;
   final String notes;
+  final String? listId;
+  final int points;
+  final DateTime? completedOn;
   final List<TaskSubtask> subtasks;
   final int? minutes;
   final int color;
@@ -176,6 +202,7 @@ class CalendarTask {
     bool clearTime = false,
     int? color,
     TaskStatus? status,
+    DateTime? completedOn,
     int? reminderMinutes,
     bool clearReminder = false,
   }) => CalendarTask(
@@ -187,6 +214,11 @@ class CalendarTask {
     minutes: clearTime ? null : minutes ?? this.minutes,
     color: color ?? this.color,
     status: status ?? this.status,
+    listId: listId,
+    points: points,
+    completedOn: (status ?? this.status) == TaskStatus.done
+        ? completedOn ?? this.completedOn
+        : null,
     reminderMinutes: clearReminder || clearTime
         ? null
         : reminderMinutes ?? this.reminderMinutes,
@@ -197,14 +229,24 @@ class CalendarTask {
     icon: icon,
   );
 
-  CalendarTask toggle() =>
-      copyWith(status: completed ? TaskStatus.pending : TaskStatus.done);
+  CalendarTask withStatus(TaskStatus next, {DateTime? now}) => copyWith(
+    status: next,
+    completedOn: next == TaskStatus.done && !completed
+        ? dateOnly(now ?? DateTime.now())
+        : null,
+  );
+
+  CalendarTask toggle({DateTime? now}) =>
+      withStatus(completed ? TaskStatus.pending : TaskStatus.done, now: now);
 
   Map<String, Object?> toJson() => {
     'id': id,
     'date': dateKey(date),
     'title': title,
     'notes': notes,
+    if (listId != null) 'listId': listId,
+    if (points > 0) 'points': points,
+    if (completedOn != null) 'completedOn': dateKey(completedOn!),
     'subtasks': subtasks.map((item) => item.toJson()).toList(),
     'minutes': minutes,
     'color': color,
@@ -221,6 +263,11 @@ class CalendarTask {
     date: DateTime.parse(json['date'] as String),
     title: json['title'] as String,
     notes: json['notes'] as String? ?? '',
+    listId: json['listId'] as String?,
+    points: readTaskNumber(json['points'], 9999) ?? 0,
+    completedOn: json['completedOn'] is String
+        ? DateTime.tryParse(json['completedOn'] as String)
+        : null,
     subtasks: (json['subtasks'] as List? ?? [])
         .map((item) => TaskSubtask.fromJson(item as Map<String, dynamic>))
         .toList(),
@@ -239,6 +286,7 @@ class CalendarTask {
 class CalendarData {
   const CalendarData({
     this.tasks = const [],
+    this.taskLists = const [],
     this.firstWeekday = DateTime.saturday,
     this.jalali = true,
     this.visibleWeeks = 3,
@@ -253,6 +301,7 @@ class CalendarData {
   });
 
   final List<CalendarTask> tasks;
+  final List<TaskList> taskLists;
   final int firstWeekday;
   final bool jalali;
   final int visibleWeeks;
@@ -267,6 +316,7 @@ class CalendarData {
 
   CalendarData copyWith({
     List<CalendarTask>? tasks,
+    List<TaskList>? taskLists,
     int? firstWeekday,
     bool? jalali,
     int? visibleWeeks,
@@ -280,6 +330,7 @@ class CalendarData {
     bool? use24HourFormat,
   }) => CalendarData(
     tasks: tasks ?? this.tasks,
+    taskLists: taskLists ?? this.taskLists,
     firstWeekday: firstWeekday ?? this.firstWeekday,
     jalali: jalali ?? this.jalali,
     visibleWeeks: visibleWeeks ?? this.visibleWeeks,
@@ -294,7 +345,19 @@ class CalendarData {
   );
 
   Map<String, Object?> toJson() => {
-    'schema': 4,
+    'schema':
+        taskLists.isNotEmpty ||
+            tasks.any(
+              (task) =>
+                  task.listId != null ||
+                  task.points > 0 ||
+                  task.completedOn != null,
+            ) ||
+            routines.any((routine) => routine.flexible)
+        ? 5
+        : 4,
+    if (taskLists.isNotEmpty)
+      'taskLists': taskLists.map((list) => list.toJson()).toList(),
     'tasks': tasks.map((task) => task.toJson()).toList(),
     'firstWeekday': firstWeekday,
     'jalali': jalali,
@@ -311,10 +374,13 @@ class CalendarData {
   };
 
   factory CalendarData.fromJson(Map<String, dynamic> json) {
-    if (![1, 2, 3, 4].contains(json['schema'])) {
+    if (![1, 2, 3, 4, 5].contains(json['schema'])) {
       throw const FormatException('Unsupported calendar data format');
     }
     return CalendarData(
+      taskLists: (json['taskLists'] as List? ?? [])
+          .map((item) => TaskList.fromJson(item as Map<String, dynamic>))
+          .toList(),
       tasks: (json['tasks'] as List)
           .map(
             (value) => CalendarTask.fromJson(

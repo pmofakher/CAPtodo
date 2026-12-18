@@ -10,6 +10,8 @@ import '../reminders/reminder_engine.dart';
 import 'planner_controller.dart';
 import 'overdue_tasks.dart';
 import 'schedule_pages.dart';
+import 'task_lists_page.dart';
+import 'scores_page.dart';
 import 'advice_page.dart';
 import 'shortcuts_page.dart';
 import 'public_advice.dart';
@@ -176,16 +178,18 @@ class _PlannerShellState extends State<PlannerShell>
     ),
     (Icons.format_quote_rounded, 'پند روز'),
     (Icons.settings_outlined, 'تنظیمات'),
+    (Icons.list_alt_outlined, 'لیست‌ها'),
+    (Icons.emoji_events_outlined, 'امتیازها'),
   ];
 
   void _moreSections(BuildContext context) {
     showModalBottomSheet<void>(
       context: context,
       builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+        child: ListView(
+          shrinkWrap: true,
           children: [
-            for (final i in [6, 4, 3])
+            for (final i in [7, 8, 6, 4, 3])
               ListTile(
                 leading: Icon(
                   _sections[i].$1,
@@ -297,7 +301,7 @@ class _PlannerShellState extends State<PlannerShell>
                     ),
                   ),
                   const SizedBox(height: 8),
-                  for (final index in [0, 1, 2]) navigation(index),
+                  for (final index in [0, 1, 2, 7, 8]) navigation(index),
                   const SizedBox(height: 16),
                   AdviceCard(
                     text: _publicAdvice.currentMessage,
@@ -406,6 +410,14 @@ class _PlannerShellState extends State<PlannerShell>
                                 feed: _publicAdvice,
                               ),
                               AppearancePage(controller: _controller),
+                              TaskListsPage(
+                                controller: _controller,
+                                today: widget.today,
+                              ),
+                              ScoresPage(
+                                controller: _controller,
+                                today: widget.today,
+                              ),
                             ],
                           ),
                         ),

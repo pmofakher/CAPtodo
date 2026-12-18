@@ -413,7 +413,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(store.data.routines.single.icon, 'book');
       expect(store.data.routines.single.durationMinutes, 45);
-      expect(find.byType(DataTable), findsOneWidget);
+      expect(
+        find.byKey(ValueKey('routine-card-${store.data.routines.single.id}')),
+        findsOneWidget,
+      );
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
       feed.dispose();
