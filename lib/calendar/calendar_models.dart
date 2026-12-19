@@ -143,6 +143,10 @@ class CalendarTask {
     required this.date,
     required this.title,
     this.notes = '',
+    this.unscheduled = false,
+    this.isNote = false,
+    this.keepPending = false,
+    this.listSection,
     this.listId,
     this.points = 0,
     this.completedOn,
@@ -163,6 +167,10 @@ class CalendarTask {
   final DateTime date;
   final String title;
   final String notes;
+  final bool unscheduled;
+  final bool isNote;
+  final bool keepPending;
+  final String? listSection;
   final String? listId;
   final int points;
   final DateTime? completedOn;
@@ -178,7 +186,7 @@ class CalendarTask {
   final int? durationMinutes;
   final String? icon;
 
-  DateTime? get scheduledAt => minutes == null
+  DateTime? get scheduledAt => unscheduled || isNote || minutes == null
       ? null
       : DateTime(
           date.year,
@@ -210,6 +218,10 @@ class CalendarTask {
     date: date ?? this.date,
     title: title ?? this.title,
     notes: notes ?? this.notes,
+    unscheduled: date == null && unscheduled,
+    isNote: isNote,
+    keepPending: date == null && keepPending,
+    listSection: listSection,
     subtasks: subtasks ?? this.subtasks,
     minutes: clearTime ? null : minutes ?? this.minutes,
     color: color ?? this.color,
@@ -244,6 +256,10 @@ class CalendarTask {
     'date': dateKey(date),
     'title': title,
     'notes': notes,
+    if (unscheduled) 'unscheduled': true,
+    if (isNote) 'isNote': true,
+    if (keepPending) 'keepPending': true,
+    if (listSection != null) 'listSection': listSection,
     if (listId != null) 'listId': listId,
     if (points > 0) 'points': points,
     if (completedOn != null) 'completedOn': dateKey(completedOn!),
@@ -263,6 +279,10 @@ class CalendarTask {
     date: DateTime.parse(json['date'] as String),
     title: json['title'] as String,
     notes: json['notes'] as String? ?? '',
+    unscheduled: json['unscheduled'] as bool? ?? false,
+    isNote: json['isNote'] as bool? ?? false,
+    keepPending: json['keepPending'] as bool? ?? false,
+    listSection: json['listSection'] as String?,
     listId: json['listId'] as String?,
     points: readTaskNumber(json['points'], 9999) ?? 0,
     completedOn: json['completedOn'] is String
@@ -346,14 +366,22 @@ class CalendarData {
 
   Map<String, Object?> toJson() => {
     'schema':
-        taskLists.isNotEmpty ||
-            tasks.any(
-              (task) =>
-                  task.listId != null ||
-                  task.points > 0 ||
-                  task.completedOn != null,
-            ) ||
-            routines.any((routine) => routine.flexible)
+        tasks.any(
+          (task) =>
+              task.unscheduled ||
+              task.isNote ||
+              task.keepPending ||
+              task.listSection != null,
+        )
+        ? 6
+        : taskLists.isNotEmpty ||
+              tasks.any(
+                (task) =>
+                    task.listId != null ||
+                    task.points > 0 ||
+                    task.completedOn != null,
+              ) ||
+              routines.any((routine) => routine.flexible)
         ? 5
         : 4,
     if (taskLists.isNotEmpty)
@@ -374,7 +402,7 @@ class CalendarData {
   };
 
   factory CalendarData.fromJson(Map<String, dynamic> json) {
-    if (![1, 2, 3, 4, 5].contains(json['schema'])) {
+    if (![1, 2, 3, 4, 5, 6].contains(json['schema'])) {
       throw const FormatException('Unsupported calendar data format');
     }
     return CalendarData(

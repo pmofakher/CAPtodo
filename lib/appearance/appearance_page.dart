@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../imports/csv_import_tile.dart';
 import '../planner/planner_controller.dart';
 import 'app_theme.dart';
 
@@ -29,6 +30,7 @@ class AppearancePage extends StatelessWidget {
               controller.data.copyWith(use24HourFormat: value),
             ),
           ),
+          CsvImportTile(controller: controller),
           const SizedBox(height: 20),
           Wrap(
             spacing: 16,

@@ -7,7 +7,14 @@ List<CalendarTask> entriesOn(
   bool? showRoutines,
 }) {
   final result = data.tasks
-      .where((task) => dateKey(task.date) == dateKey(date))
+      .where(
+        (task) =>
+            !task.unscheduled &&
+            !task.isNote &&
+            task.date.year == date.year &&
+            task.date.month == date.month &&
+            task.date.day == date.day,
+      )
       .toList();
   for (final medicine in data.medications) {
     final distance = calendarDayDistance(medicine.start, date);

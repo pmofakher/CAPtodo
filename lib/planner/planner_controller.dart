@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../calendar/calendar_models.dart';
 import '../calendar/calendar_storage.dart';
+import '../imports/ticktick_import.dart';
 import 'occurrences.dart';
 
 class PlannerController extends ChangeNotifier implements CalendarStorage {
@@ -63,6 +64,37 @@ class PlannerController extends ChangeNotifier implements CalendarStorage {
       await save(value);
     } catch (_) {
       /* Visible in the application banner. */
+    }
+  }
+
+  Future<int> importBackup(TickTickBackup backup) async {
+    final target = storage;
+    if (target is! CalendarBackupStorage) {
+      throw StateError('Local backup is unavailable');
+    }
+    await flush();
+    if (saveError != null) throw StateError('Current data is not saved');
+    final original = data;
+    if (backup.merge(original).added == 0) return 0;
+    await (target as CalendarBackupStorage).backup(original);
+    // Disk writes are serialized. If another edit is queued during an import
+    // write, merge against that edit and persist the combined snapshot.
+    while (true) {
+      await flush();
+      if (saveError != null) throw StateError('Current data is not saved');
+      final before = data;
+      final result = backup.merge(before);
+      if (result.added == 0) return 0;
+      final operation = target.save(result.data);
+      _lastWrite = operation.then<void>(
+        (_) {},
+        onError: (Object _, StackTrace _) {},
+      );
+      await operation;
+      if (!identical(before, data)) continue;
+      data = result.data;
+      _changed();
+      return result.added;
     }
   }
 

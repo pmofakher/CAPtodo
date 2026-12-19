@@ -52,6 +52,7 @@ List<CalendarTask> duplicateTasks(
       date: bundle.destinationFor(source, target),
       title: source.title,
       listId: source.listId,
+      listSection: source.listSection,
       points: source.points,
       notes: source.notes,
       subtasks: [

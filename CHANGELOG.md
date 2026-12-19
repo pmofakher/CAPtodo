@@ -1,5 +1,23 @@
 # CAP ToDo — گزارش تغییرات / Changelog
 
+## 0.0.20+20 — 2026-12-19
+
+- فارسی: دکمهٔ «وارد کردن CSV» در تنظیمات اضافه شد. بکاپ TickTick با
+  پیش‌نمایش، پشتیبان‌گیری محلی و جلوگیری از ورود دوباره به لیست‌ها اضافه
+  می‌شود. نام لیست، ستون، زیرتسک، وضعیت، اولویت و تاریخ‌های تسک منتقل می‌شوند.
+- English: Add a CSV import button in Settings for TickTick backups, with a
+  preview, local backup and duplicate detection. Preserve list membership,
+  section names, subtasks, statuses, priorities and task dates.
+- فارسی: یادداشت‌ها و تسک‌های بدون موعد در لیست خود باقی می‌مانند. ورود
+  فایل به‌صورت محلی انجام می‌شود و عملیات همگام‌سازی را اجرا نمی‌کند.
+- English: Keep notes and undated tasks in their lists. Import writes to the
+  local profile and does not start synchronization.
+
+- فارسی: هر ۹۰ تست Flutter، از جمله نگاشت CSV، پشتیبان‌گیری و ورود مجدد،
+  موفق بود و تحلیل Dart خطایی گزارش نکرد.
+- English: All 90 Flutter tests passed, including CSV field mapping, local
+  backups and reimport behavior. Dart analysis reported no issues.
+
 ## 0.0.19+19 — 2026-12-18
 
 - فارسی: شناسهٔ کامل و تأییدشدهٔ اکشن بارگذاری بستهٔ ویندوز ثبت شد. اجرای

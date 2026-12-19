@@ -88,6 +88,9 @@ class _TaskDialogState extends State<TaskDialog> {
   }
 
   late DateTime _date = widget.task?.date ?? widget.date;
+  late bool _unscheduled = widget.task?.unscheduled ?? false;
+  bool _dateChanged = false;
+  bool get _isNote => widget.task?.isNote ?? false;
   late int? _minutes = widget.task?.minutes;
   late int? _reminder = widget.task == null ? 10 : widget.task!.reminderMinutes;
   late int _color = widget.task?.color ?? 0;
@@ -121,7 +124,7 @@ class _TaskDialogState extends State<TaskDialog> {
   Future<bool> _pickDate() async {
     final result = await pickTaskSchedule(
       context,
-      date: _date,
+      date: _unscheduled ? dateOnly(DateTime.now()) : _date,
       jalali: widget.jalali,
       minutes: _minutes,
       firstWeekday: widget.firstWeekday,
@@ -131,6 +134,8 @@ class _TaskDialogState extends State<TaskDialog> {
     setState(() {
       if (_minutes == null && _reminder == null) _reminder = 10;
       _date = result.date;
+      _unscheduled = false;
+      _dateChanged = true;
       _minutes = result.minutes;
     });
     return true;
@@ -151,6 +156,12 @@ class _TaskDialogState extends State<TaskDialog> {
         date: _date,
         title: _title.text.trim(),
         notes: _notes.text.trim(),
+        unscheduled: _unscheduled,
+        isNote: _isNote,
+        keepPending: !_dateChanged && (widget.task?.keepPending ?? false),
+        listSection: widget.task?.listId == _listId
+            ? widget.task?.listSection
+            : null,
         listId: widget.taskLists.any((list) => list.id == _listId)
             ? _listId
             : null,
@@ -191,15 +202,18 @@ class _TaskDialogState extends State<TaskDialog> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  weekdayLabel(_date.weekday, widget.jalali),
-                  style: Theme.of(context).textTheme.titleSmall,
-                ),
-                Text(fullDateLabel(_date, widget.jalali)),
-                Text(
-                  fullDateLabel(_date, !widget.jalali),
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
+                if (_unscheduled) Text(_isNote ? 'یادداشت' : 'بدون تاریخ'),
+                if (!_unscheduled) ...[
+                  Text(
+                    weekdayLabel(_date.weekday, widget.jalali),
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                  Text(fullDateLabel(_date, widget.jalali)),
+                  Text(
+                    fullDateLabel(_date, !widget.jalali),
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
                 const SizedBox(height: 18),
                 TextFormField(
                   key: const Key('task-title'),
@@ -315,28 +329,29 @@ class _TaskDialogState extends State<TaskDialog> {
                     ),
                   ),
                 const SizedBox(height: 14),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        key: const Key('task-calendar-button'),
-                        icon: const Icon(Icons.calendar_month_rounded),
-                        label: Text(
-                          _minutes == null
-                              ? 'انتخاب روز و ساعت'
-                              : '${fullDateLabel(_date, widget.jalali)} · ${formatClock(_minutes!, use24HourFormat: widget.use24HourFormat)}',
+                if (!_isNote)
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          key: const Key('task-calendar-button'),
+                          icon: const Icon(Icons.calendar_month_rounded),
+                          label: Text(
+                            _minutes == null
+                                ? 'انتخاب روز و ساعت'
+                                : '${fullDateLabel(_date, widget.jalali)} · ${formatClock(_minutes!, use24HourFormat: widget.use24HourFormat)}',
+                          ),
+                          onPressed: _pickDate,
                         ),
-                        onPressed: _pickDate,
                       ),
-                    ),
-                    if (_minutes != null)
-                      IconButton(
-                        tooltip: 'حذف ساعت',
-                        icon: const Icon(Icons.close),
-                        onPressed: () => setState(() => _minutes = null),
-                      ),
-                  ],
-                ),
+                      if (_minutes != null)
+                        IconButton(
+                          tooltip: 'حذف ساعت',
+                          icon: const Icon(Icons.close),
+                          onPressed: () => setState(() => _minutes = null),
+                        ),
+                    ],
+                  ),
                 if (_minutes != null) ...[
                   const SizedBox(height: 10),
                   DropdownButtonFormField<int>(
@@ -345,15 +360,50 @@ class _TaskDialogState extends State<TaskDialog> {
                     decoration: const InputDecoration(
                       labelText: 'یادآوری پیش از انجام',
                     ),
-                    items: const [
-                      DropdownMenuItem(value: -1, child: Text('بدون یادآوری')),
-                      DropdownMenuItem(value: 0, child: Text('سر ساعت')),
-                      DropdownMenuItem(value: 5, child: Text('۵ دقیقه قبل')),
-                      DropdownMenuItem(value: 10, child: Text('۱۰ دقیقه قبل')),
-                      DropdownMenuItem(value: 15, child: Text('۱۵ دقیقه قبل')),
-                      DropdownMenuItem(value: 30, child: Text('۳۰ دقیقه قبل')),
-                      DropdownMenuItem(value: 60, child: Text('یک ساعت قبل')),
-                      DropdownMenuItem(value: 1440, child: Text('یک روز قبل')),
+                    items: [
+                      const DropdownMenuItem(
+                        value: -1,
+                        child: Text('بدون یادآوری'),
+                      ),
+                      const DropdownMenuItem(value: 0, child: Text('سر ساعت')),
+                      const DropdownMenuItem(
+                        value: 5,
+                        child: Text('۵ دقیقه قبل'),
+                      ),
+                      const DropdownMenuItem(
+                        value: 10,
+                        child: Text('۱۰ دقیقه قبل'),
+                      ),
+                      const DropdownMenuItem(
+                        value: 15,
+                        child: Text('۱۵ دقیقه قبل'),
+                      ),
+                      const DropdownMenuItem(
+                        value: 30,
+                        child: Text('۳۰ دقیقه قبل'),
+                      ),
+                      const DropdownMenuItem(
+                        value: 60,
+                        child: Text('یک ساعت قبل'),
+                      ),
+                      const DropdownMenuItem(
+                        value: 1440,
+                        child: Text('یک روز قبل'),
+                      ),
+                      if (_reminder != null &&
+                          !const {
+                            0,
+                            5,
+                            10,
+                            15,
+                            30,
+                            60,
+                            1440,
+                          }.contains(_reminder))
+                        DropdownMenuItem(
+                          value: _reminder,
+                          child: Text('$_reminder دقیقه قبل'),
+                        ),
                     ],
                     onChanged: (value) =>
                         setState(() => _reminder = value == -1 ? null : value),

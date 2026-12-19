@@ -6,6 +6,7 @@ import 'planner_controller.dart';
 CalendarData deferOverdueTasks(CalendarData data, DateTime now) {
   var changed = false;
   final tasks = data.tasks.map((task) {
+    if (task.unscheduled || task.isNote || task.keepPending) return task;
     final expired = task.minutes == null
         ? dateOnly(task.date).isBefore(dateOnly(now))
         : task.scheduledAt!.isBefore(now);

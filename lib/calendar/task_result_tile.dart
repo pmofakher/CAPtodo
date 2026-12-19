@@ -31,11 +31,17 @@ class TaskResultTile extends StatelessWidget {
       subtitle: Text(
         [
           taskPriorityLabels[priority],
-          fullDateLabel(task.date, jalali),
+          if (task.isNote)
+            'یادداشت'
+          else if (task.unscheduled)
+            'بدون تاریخ'
+          else
+            fullDateLabel(task.date, jalali),
+          if (task.listSection != null) task.listSection!,
           if (task.points > 0) '${task.points} امتیاز',
         ].join(' · '),
       ),
-      trailing: onToggle == null
+      trailing: onToggle == null || task.isNote
           ? null
           : Checkbox(
               value: task.completed,
