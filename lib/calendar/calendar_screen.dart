@@ -12,16 +12,23 @@ import 'task_dialog.dart';
 import '../planner/planner_progress.dart';
 import 'task_result_tile.dart';
 import 'task_copy.dart';
-import 'task_date_picker.dart';
 import '../planner/occurrences.dart';
 import '../planner/planner_controller.dart';
 import '../planner/planner_icons.dart';
 
 class CalendarScreen extends StatefulWidget {
-  const CalendarScreen({super.key, required this.storage, this.today});
+  const CalendarScreen({
+    super.key,
+    required this.storage,
+    this.today,
+    this.onSync,
+    this.syncBusy = false,
+  });
 
   final CalendarStorage storage;
   final DateTime? today;
+  final VoidCallback? onSync;
+  final bool syncBusy;
 
   @override
   State<CalendarScreen> createState() => _CalendarScreenState();
@@ -354,22 +361,7 @@ class _CalendarScreenState extends State<CalendarScreen>
   }
 
   Future<void> _setTaskStatus(CalendarTask task, TaskStatus status) async {
-    var changed = task.withStatus(status);
-    if (status == TaskStatus.deferred) {
-      final schedule = await pickTaskSchedule(
-        context,
-        date: task.date,
-        minutes: task.minutes,
-        jalali: _data.jalali,
-        firstWeekday: _data.firstWeekday,
-        use24HourFormat: _data.use24HourFormat,
-      );
-      if (schedule == null || !mounted) return;
-      changed = changed.copyWith(
-        date: schedule.date,
-        minutes: schedule.minutes,
-      );
-    }
+    final changed = task.withStatus(status);
     setState(
       () => _data = _data.copyWith(
         tasks: _data.tasks
@@ -380,7 +372,7 @@ class _CalendarScreenState extends State<CalendarScreen>
     await _persist();
   }
 
-  List<PopupMenuEntry<Object>> _taskActions(CalendarTask task) => [
+  List<PopupMenuEntry<Object>> _taskActions() => [
     for (final status in TaskStatus.values)
       PopupMenuItem<Object>(
         value: status,
@@ -388,7 +380,7 @@ class _CalendarScreenState extends State<CalendarScreen>
           children: [
             Icon(statusIcon(status), size: 18),
             const SizedBox(width: 8),
-            Text(statusLabelFor(task, status)),
+            Text(taskStatusLabels[status]!),
           ],
         ),
       ),
@@ -433,7 +425,7 @@ class _CalendarScreenState extends State<CalendarScreen>
         Rect.fromLTWH(position.dx, position.dy, 1, 1),
         Offset.zero & overlay.size,
       ),
-      items: _taskActions(task),
+      items: _taskActions(),
     );
     if (action != null && mounted) await _taskAction(task, action);
   }
@@ -738,7 +730,7 @@ class _CalendarScreenState extends State<CalendarScreen>
     padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
     child: LayoutBuilder(
       builder: (context, constraints) {
-        final compact = constraints.maxWidth < 760;
+        final compact = constraints.maxWidth < 810;
         final heading = Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -771,6 +763,20 @@ class _CalendarScreenState extends State<CalendarScreen>
                 ],
               ),
             ),
+            if (widget.onSync != null) ...[
+              const SizedBox(width: 8),
+              IconButton.outlined(
+                key: const Key('quick-sync'),
+                tooltip: 'همگام‌سازی',
+                onPressed: widget.syncBusy ? null : widget.onSync,
+                icon: widget.syncBusy
+                    ? const SizedBox.square(
+                        dimension: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.sync_rounded, size: 20),
+              ),
+            ],
           ],
         );
         final controls = Wrap(
@@ -1200,8 +1206,7 @@ class _CalendarScreenState extends State<CalendarScreen>
                         width: 22,
                         child:
                             task.kind == EntryKind.task &&
-                                (task.status == TaskStatus.cancelled ||
-                                    task.status == TaskStatus.deferred)
+                                (task.status == TaskStatus.cancelled)
                             ? PopupMenuButton<Object>(
                                 enabled: !_ctrlPressed && !_altPressed,
                                 tooltip: 'وضعیت تسک',
@@ -1209,7 +1214,7 @@ class _CalendarScreenState extends State<CalendarScreen>
                                 icon: Icon(statusIcon(task.status), size: 16),
                                 onSelected: (action) =>
                                     _taskAction(task, action),
-                                itemBuilder: (_) => _taskActions(task),
+                                itemBuilder: (_) => _taskActions(),
                               )
                             : Checkbox(
                                 value: task.completed,

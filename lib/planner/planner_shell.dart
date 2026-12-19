@@ -1,6 +1,7 @@
 import '../appearance/app_theme.dart';
 import '../appearance/appearance_page.dart';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../calendar/calendar_screen.dart';
@@ -8,7 +9,7 @@ import '../calendar/calendar_storage.dart';
 import '../reminders/desktop_bridge.dart';
 import '../reminders/reminder_engine.dart';
 import 'planner_controller.dart';
-import 'overdue_tasks.dart';
+import 'planner_save_error_banner.dart';
 import 'schedule_pages.dart';
 import 'task_lists_page.dart';
 import 'scores_page.dart';
@@ -49,7 +50,6 @@ class _PlannerShellState extends State<PlannerShell>
   );
   late final _delivery = widget.delivery ?? DesktopBridge();
   late final _reminders = ReminderEngine(_controller, _delivery);
-  late final _overdue = OverdueTaskMonitor(_controller);
   late final CloudDrive _drive = widget.drive ?? GoogleDriveStore();
   late final _sync = SyncController(
     _controller,
@@ -61,6 +61,7 @@ class _PlannerShellState extends State<PlannerShell>
   bool _exiting = false;
   String? _error;
   int _section = 0;
+  bool _sidebarCollapsed = false;
 
   @override
   void initState() {
@@ -85,8 +86,6 @@ class _PlannerShellState extends State<PlannerShell>
       setState(() {
         _loading = false;
       });
-      await _overdue.start();
-      if (!mounted) return;
       await _reminders.start();
     } catch (_) {
       if (mounted) {
@@ -147,14 +146,12 @@ class _PlannerShellState extends State<PlannerShell>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _publicAdvice.updateDailyMessage();
-      _overdue.tick();
     }
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _overdue.dispose();
     _reminders.dispose();
     _sync.dispose();
     if (widget.publicAdvice == null) _publicAdvice.dispose();
@@ -167,20 +164,27 @@ class _PlannerShellState extends State<PlannerShell>
     super.dispose();
   }
 
-  static const _sections = <(IconData, String)>[
-    (Icons.calendar_month_rounded, '\u062a\u0642\u0648\u06cc\u0645'),
-    (Icons.medication_rounded, '\u062f\u0627\u0631\u0648\u0647\u0627'),
-    (Icons.repeat_rounded, '\u0631\u0648\u062a\u06cc\u0646\u200c\u0647\u0627'),
-    (Icons.sync_rounded, 'سینک (همگام‌سازی)'),
-    (
-      Icons.keyboard_rounded,
-      '\u0645\u06cc\u0627\u0646\u200c\u0628\u0631\u0647\u0627',
-    ),
-    (Icons.format_quote_rounded, 'پند روز'),
-    (Icons.settings_outlined, 'تنظیمات'),
-    (Icons.list_alt_outlined, 'لیست‌ها'),
-    (Icons.emoji_events_outlined, 'امتیازها'),
-  ];
+  static const _sections = <int, (IconData, String)>{
+    0: (Icons.calendar_month_rounded, 'تقویم'),
+    2: (Icons.repeat_rounded, 'روتین‌ها'),
+    3: (Icons.login_rounded, 'ورود به حساب'),
+    4: (Icons.keyboard_rounded, 'میان‌برها'),
+    5: (Icons.format_quote_rounded, 'پند روز'),
+    6: (Icons.settings_outlined, 'تنظیمات'),
+    7: (Icons.list_alt_outlined, 'لیست‌ها'),
+    8: (Icons.emoji_events_outlined, 'امتیازها'),
+  };
+
+  static const _mainSections = [0, 7, 2, 8];
+
+  bool get _showShortcuts => switch (defaultTargetPlatform) {
+    TargetPlatform.windows ||
+    TargetPlatform.macOS ||
+    TargetPlatform.linux => true,
+    _ => false,
+  };
+
+  List<int> get _utilitySections => [6, if (_showShortcuts) 4, 3];
 
   void _moreSections(BuildContext context) {
     showModalBottomSheet<void>(
@@ -189,21 +193,13 @@ class _PlannerShellState extends State<PlannerShell>
         child: ListView(
           shrinkWrap: true,
           children: [
-            for (final i in [7, 8, 6, 4, 3])
+            for (final section in _utilitySections)
               ListTile(
-                leading: Icon(
-                  _sections[i].$1,
-                  color: Theme.of(context).colorScheme.onSurface,
-                ),
-                title: Text(
-                  _sections[i].$2,
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.onSurface,
-                  ),
-                ),
+                leading: Icon(_sections[section]!.$1),
+                title: Text(_sections[section]!.$2),
                 onTap: () {
                   Navigator.pop(context);
-                  setState(() => _section = i);
+                  setState(() => _section = section);
                 },
               ),
           ],
@@ -225,99 +221,126 @@ class _PlannerShellState extends State<PlannerShell>
   }
 
   Widget _sidebar(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    Widget navigation(int i) => ListTile(
-      key: ValueKey('nav-$i'),
-      dense: true,
-      leading: Icon(_sections[i].$1, color: scheme.onTertiary, size: 21),
-      title: Text(
-        _sections[i].$2,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(color: scheme.onTertiary, fontSize: 13),
-      ),
-      selected: _section == i,
-      selectedTileColor: scheme.onTertiary.withValues(alpha: .16),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      onTap: () => setState(() => _section = i),
-    );
+    final colors = Theme.of(context).colorScheme;
+    final collapsed = _sidebarCollapsed;
+    final collapseLabel = collapsed ? 'باز کردن سایدبار' : 'جمع کردن سایدبار';
+
+    Widget navigation(int section) {
+      final (icon, label) = _sections[section]!;
+      final selected = _section == section;
+      void open() => setState(() => _section = section);
+      if (collapsed) {
+        return Padding(
+          padding: const EdgeInsets.symmetric(vertical: 2),
+          child: IconButton(
+            key: ValueKey('nav-$section'),
+            tooltip: label,
+            isSelected: selected,
+            style: IconButton.styleFrom(
+              foregroundColor: colors.onTertiary,
+              backgroundColor: selected
+                  ? colors.onTertiary.withValues(alpha: .16)
+                  : null,
+            ),
+            icon: Icon(icon, size: 21),
+            onPressed: open,
+          ),
+        );
+      }
+      return ListTile(
+        key: ValueKey('nav-$section'),
+        dense: true,
+        leading: Icon(icon, color: colors.onTertiary, size: 21),
+        title: Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(color: colors.onTertiary, fontSize: 13),
+        ),
+        selected: selected,
+        selectedTileColor: colors.onTertiary.withValues(alpha: .16),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        onTap: open,
+      );
+    }
+
     return SizedBox(
-      width: 220,
+      width: collapsed ? 64 : 220,
       child: Material(
-        color: scheme.tertiary,
+        color: colors.tertiary,
         child: Column(
           children: [
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(12, 16, 12, 8),
+                padding: EdgeInsets.fromLTRB(
+                  collapsed ? 8 : 12,
+                  12,
+                  collapsed ? 8 : 12,
+                  8,
+                ),
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 6),
-                    child: Row(
-                      children: [
+                  Row(
+                    mainAxisAlignment: collapsed
+                        ? MainAxisAlignment.center
+                        : MainAxisAlignment.start,
+                    children: [
+                      if (!collapsed) ...[
                         Image.asset(
                           'logos/cap-todo-emblem.png',
-                          width: 44,
-                          height: 44,
+                          width: 36,
+                          height: 36,
                         ),
-                        const SizedBox(width: 10),
+                        const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             'CAP ToDo',
                             maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              color: scheme.onTertiary,
+                              color: colors.onTertiary,
                               fontWeight: FontWeight.w800,
-                              fontSize: 20,
+                              fontSize: 17,
                             ),
                           ),
                         ),
                       ],
-                    ),
-                  ),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton.icon(
-                      key: const Key('quick-sync'),
-                      style: TextButton.styleFrom(
-                        foregroundColor: scheme.onTertiary,
+                      IconButton(
+                        key: const Key('sidebar-toggle'),
+                        tooltip: collapseLabel,
+                        color: colors.onTertiary,
+                        icon: Icon(
+                          collapsed ? Icons.chevron_right : Icons.chevron_left,
+                        ),
+                        onPressed: () =>
+                            setState(() => _sidebarCollapsed = !collapsed),
                       ),
-                      onPressed: _sync.busy ? null : () => _quickSync(context),
-                      icon: _sync.busy
-                          ? SizedBox(
-                              width: 17,
-                              height: 17,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: scheme.onTertiary,
-                              ),
-                            )
-                          : const Icon(Icons.sync_rounded, size: 19),
-                      label: const Text(
-                        'همگام‌سازی',
-                        style: TextStyle(fontSize: 12),
-                      ),
-                    ),
+                    ],
                   ),
                   const SizedBox(height: 8),
-                  for (final index in [0, 1, 2, 7, 8]) navigation(index),
+                  for (final section in _mainSections) navigation(section),
                   const SizedBox(height: 16),
-                  AdviceCard(
-                    text: _publicAdvice.currentMessage,
-                    onOpen: () => setState(() => _section = 5),
-                    onRefresh: _publicAdvice.refresh,
-                    refreshing: _publicAdvice.busy,
-                  ),
+                  if (collapsed)
+                    navigation(5)
+                  else
+                    AdviceCard(
+                      text: _publicAdvice.currentMessage,
+                      onOpen: () => setState(() => _section = 5),
+                      onRefresh: _publicAdvice.refresh,
+                      refreshing: _publicAdvice.busy,
+                    ),
                 ],
               ),
             ),
-            Divider(color: scheme.onTertiary.withValues(alpha: .18), height: 1),
+            Divider(color: colors.onTertiary.withValues(alpha: .18), height: 1),
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
+              padding: EdgeInsets.fromLTRB(
+                collapsed ? 8 : 12,
+                6,
+                collapsed ? 8 : 12,
+                10,
+              ),
               child: Column(
                 children: [
-                  for (final index in [6, 4, 3]) navigation(index),
+                  for (final section in _utilitySections) navigation(section),
                 ],
               ),
             ),
@@ -364,17 +387,7 @@ class _PlannerShellState extends State<PlannerShell>
                   final content = Expanded(
                     child: Column(
                       children: [
-                        if (_controller.saveError != null)
-                          MaterialBanner(
-                            content: Text(_controller.saveError!),
-                            actions: [
-                              TextButton(
-                                onPressed: () =>
-                                    _controller.update(_controller.data),
-                                child: const Text('ذخیره مجدد'),
-                              ),
-                            ],
-                          ),
+                        PlannerSaveErrorBanner(controller: _controller),
                         if (_reminders.error != null)
                           MaterialBanner(
                             content: Text(_reminders.error!),
@@ -387,16 +400,13 @@ class _PlannerShellState extends State<PlannerShell>
                           ),
                         Expanded(
                           child: IndexedStack(
-                            index: _section,
+                            index: _sections.keys.toList().indexOf(_section),
                             children: [
                               CalendarScreen(
                                 storage: _controller,
                                 today: widget.today,
-                              ),
-                              SchedulePage(
-                                controller: _controller,
-                                medications: true,
-                                today: widget.today,
+                                onSync: () => _quickSync(context),
+                                syncBusy: _sync.busy,
                               ),
                               SchedulePage(
                                 controller: _controller,
@@ -421,45 +431,20 @@ class _PlannerShellState extends State<PlannerShell>
                             ],
                           ),
                         ),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 4,
-                          ),
-                          child: Row(
-                            children: [
-                              Icon(
-                                _reminders.ready
-                                    ? Icons.notifications_active_outlined
-                                    : Icons.notifications_off_outlined,
-                                size: 15,
-                                color: _reminders.ready
-                                    ? const Color(0xFF5A8B72)
-                                    : Colors.grey,
-                              ),
-                              const SizedBox(width: 6),
-                              Expanded(
-                                child: Text(
-                                  _reminders.ready
-                                      ? 'یادآوری فعال · بستن پنجره = ادامه کنار ساعت · خروج کامل = توقف یادآوری'
-                                      : 'یادآوری سیستم فعال نیست',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurfaceVariant,
+                        if (_delivery.supported)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 14),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.end,
+                              children: [
+                                IconButton(
+                                  tooltip: 'آزمایش اعلان و صدا',
+                                  onPressed: _reminders.test,
+                                  icon: const Icon(
+                                    Icons.notification_add_outlined,
+                                    size: 19,
                                   ),
                                 ),
-                              ),
-                              IconButton(
-                                tooltip: 'آزمایش اعلان و صدا',
-                                onPressed: _reminders.test,
-                                icon: const Icon(
-                                  Icons.notification_add_outlined,
-                                  size: 19,
-                                ),
-                              ),
-                              if (_delivery.supported)
                                 IconButton(
                                   tooltip: 'خروج کامل',
                                   onPressed: _exit,
@@ -468,9 +453,9 @@ class _PlannerShellState extends State<PlannerShell>
                                     size: 19,
                                   ),
                                 ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
                       ],
                     ),
                   );
@@ -479,19 +464,21 @@ class _PlannerShellState extends State<PlannerShell>
                       children: [
                         content,
                         NavigationBar(
-                          selectedIndex: _section < 3 ? _section : 3,
+                          selectedIndex: !_mainSections.contains(_section)
+                              ? _mainSections.length
+                              : _mainSections.indexOf(_section),
                           onDestinationSelected: (value) {
-                            if (value < 3) {
-                              setState(() => _section = value);
+                            if (value < _mainSections.length) {
+                              setState(() => _section = _mainSections[value]);
                             } else {
                               _moreSections(context);
                             }
                           },
                           destinations: [
-                            for (var i = 0; i < 3; i++)
+                            for (final i in _mainSections)
                               NavigationDestination(
-                                icon: Icon(_sections[i].$1),
-                                label: _sections[i].$2,
+                                icon: Icon(_sections[i]!.$1),
+                                label: _sections[i]!.$2,
                               ),
                             const NavigationDestination(
                               icon: Icon(Icons.more_horiz),

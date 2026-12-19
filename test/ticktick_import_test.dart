@@ -5,7 +5,6 @@ import 'package:captodo/calendar/calendar_storage.dart';
 import 'package:captodo/planner/planner_controller.dart';
 import 'package:captodo/imports/ticktick_import.dart';
 import 'package:captodo/planner/occurrences.dart';
-import 'package:captodo/planner/overdue_tasks.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const header =
@@ -58,10 +57,7 @@ void main() {
       expect(data.tasks.first.completedOn, DateTime(2026, 12, 19));
       expect(data.tasks.first.date, DateTime(2026, 12, 18));
       expect(data.tasks.first.minutes, 90);
-      expect(
-        deferOverdueTasks(data, DateTime(2027)).tasks.last.status,
-        TaskStatus.pending,
-      );
+      expect(data.tasks.last.status, TaskStatus.pending);
     },
   );
 

@@ -55,9 +55,8 @@ plugins supporting all target platforms.
   month picker with hour/minute controls, using the configured first weekday.
 - Priorities are neutral (normal), blue (slightly important), yellow (important),
   and red (very important). Existing task colors migrate by meaning.
-- Task outcomes are check (done), X (abandoned), and circle (another time), with
-  an initial pending state. Choose them in the editor or via right-click. Choosing
-  another time opens the calendar/time picker; cancelling leaves the task intact.
+- Tasks are pending, done, or not done. Edit the scheduled date or time with the
+  calendar icon. Legacy tasks marked for another time load as pending.
 - Timed tasks can remind at the scheduled time or 5/10/15/30/60/1440 minutes before;
   reminders can also be disabled. Completed/abandoned tasks do not notify.
 - Check tasks off in the grid. Overflow opens the full day's task list.
@@ -85,7 +84,7 @@ production identifiers before publishing.
 
 ## Medications and routines
 
-- The sidebar opens separate Calendar, Medications, and Routines sections.
+- The sidebar opens Calendar, Lists, Routines, and Scores. Medication management is inside Lists.
 - Medication courses have a pill/occurrence count, a start date, one or more daily
   times, and an interval in calendar days. Each occurrence represents one pill.
   The finite schedule ends after the specified number of occurrences, including
@@ -129,8 +128,9 @@ is currently incomplete, so native compilation has not been verified.
 
 ## Sync, shortcuts, public advice, and typography
 
-The left sidebar includes Google Drive sync, a plain-language shortcut guide,
-and the author's public advice. The advice card is square and shows up to five
+Use the sync icon beside the calendar month heading or sign in from the sidebar.
+Shortcut and priority-color help is available on Windows, macOS, and Linux.
+The advice card is square and shows up to five
 lines. «پند روز» rotates in document order every day at 04:00 Tehran time
 (UTC+03:30), with one daily message shared by the sidebar and full page. The
 128 bundled entries come from CAP_Planning; the cycle repeats after the last
@@ -202,10 +202,9 @@ supplied reference palettes. Choices persist in local calendar settings and
 accompany Drive snapshots using stable theme IDs. Surfaces, calendar days,
 dialogs, medications, routines and advice use semantic theme roles. Clicking empty day space opens a date-specific task dialog with the weekday shown.
 The day-cell + button has been removed; the toolbar add control remains.
-Pending timed tasks automatically become «زمان دیگر» after their scheduled instant;
-untimed tasks change after the end of their day. The round status indicator updates
-while running in the tray, independently of notification permission, and catches up
-after restart or resume. Completed and cancelled tasks are preserved.
+New profiles default to the Achaemenid red-and-blue palette. A saved palette
+selection takes precedence. Expired tasks keep their existing status.
+
 
 The current emblem is `logos/cap-todo-emblem.png`, a transparent cutout adaptation
 of the supplied logo. Windows/macOS icons use its alpha channel; Android includes

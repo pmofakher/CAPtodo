@@ -4,6 +4,7 @@ import 'package:crypto/crypto.dart';
 
 import 'dart:convert';
 
+import '../appearance/palette_ids.dart';
 import '../calendar/calendar_storage.dart';
 import '../planner/planner_controller.dart';
 import 'cloud_snapshot.dart';
@@ -82,7 +83,7 @@ class SyncController extends ChangeNotifier {
         !initial.jalali ||
         initial.visibleWeeks != 3 ||
         !initial.showRoutines ||
-        initial.themeIndex != 0 ||
+        initial.themeIndex != defaultThemeIndex ||
         initial.darkMode ||
         initial.use24HourFormat;
     CloudVersion? download;

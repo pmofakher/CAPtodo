@@ -206,9 +206,9 @@ void main() {
         kind: PointerDeviceKind.mouse,
       );
       await tester.pumpAndSettle();
-      expect(find.text('انجام نمی‌دم'), findsOneWidget);
+      expect(find.text('انجام نشده'), findsOneWidget);
       expect(find.text('حذف تسک'), findsOneWidget);
-      await tester.tap(find.text('انجام نمی‌دم'));
+      await tester.tap(find.text('انجام نشده'));
       await tester.pumpAndSettle();
       expect(storage.data.tasks.single.status, TaskStatus.cancelled);
       final label = tester
@@ -232,26 +232,12 @@ void main() {
       expect(storage.data.tasks, isEmpty);
     },
   );
-  test('past and future cancellation labels follow the scheduled time', () {
-    final now = DateTime(2026, 12, 15, 12);
-    final task = CalendarTask(
-      id: 'timed',
-      date: DateTime(2026, 12, 15),
-      title: 'Task',
-      minutes: 13 * 60,
-    );
-    expect(
-      statusLabelFor(task, TaskStatus.cancelled, now: now),
-      'انجام نمی‌دم',
-    );
-    expect(
-      statusLabelFor(
-        task.copyWith(minutes: 11 * 60),
-        TaskStatus.cancelled,
-        now: now,
-      ),
-      'انجام نشد',
-    );
+  test('three statuses use the same labels for all task dates', () {
+    expect(taskStatusLabels.values, [
+      'در انتظار انجام',
+      'انجام شده',
+      'انجام نشده',
+    ]);
   });
   testWidgets(
     'sidebar anchors settings at the bottom, reloads the daily feed and quick-sync logs in then uploads',

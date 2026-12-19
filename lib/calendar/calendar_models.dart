@@ -5,7 +5,7 @@ import '../appearance/palette_ids.dart';
 
 enum EntryKind { task, medication, routine }
 
-enum TaskStatus { pending, done, cancelled, deferred }
+enum TaskStatus { pending, done, cancelled }
 
 int? readTaskNumber(Object? value, int maximum) {
   if (value == null) return null;
@@ -145,7 +145,6 @@ class CalendarTask {
     this.notes = '',
     this.unscheduled = false,
     this.isNote = false,
-    this.keepPending = false,
     this.listSection,
     this.listId,
     this.points = 0,
@@ -169,7 +168,6 @@ class CalendarTask {
   final String notes;
   final bool unscheduled;
   final bool isNote;
-  final bool keepPending;
   final String? listSection;
   final String? listId;
   final int points;
@@ -220,7 +218,6 @@ class CalendarTask {
     notes: notes ?? this.notes,
     unscheduled: date == null && unscheduled,
     isNote: isNote,
-    keepPending: date == null && keepPending,
     listSection: listSection,
     subtasks: subtasks ?? this.subtasks,
     minutes: clearTime ? null : minutes ?? this.minutes,
@@ -258,7 +255,6 @@ class CalendarTask {
     'notes': notes,
     if (unscheduled) 'unscheduled': true,
     if (isNote) 'isNote': true,
-    if (keepPending) 'keepPending': true,
     if (listSection != null) 'listSection': listSection,
     if (listId != null) 'listId': listId,
     if (points > 0) 'points': points,
@@ -281,7 +277,6 @@ class CalendarTask {
     notes: json['notes'] as String? ?? '',
     unscheduled: json['unscheduled'] as bool? ?? false,
     isNote: json['isNote'] as bool? ?? false,
-    keepPending: json['keepPending'] as bool? ?? false,
     listSection: json['listSection'] as String?,
     listId: json['listId'] as String?,
     points: readTaskNumber(json['points'], 9999) ?? 0,
@@ -296,9 +291,12 @@ class CalendarTask {
         ? [2, 1, 3, 0][(json['color'] as int? ?? 0).clamp(0, 3)]
         : (json['color'] as int? ?? 0).clamp(0, 3),
     completed: json['completed'] as bool? ?? false,
-    status: json['status'] == null
-        ? null
-        : TaskStatus.values.byName(json['status'] as String),
+    status: switch (json['status']) {
+      null => null,
+      'deferred' => TaskStatus.pending,
+      final String status => TaskStatus.values.byName(status),
+      _ => throw const FormatException('Invalid task status'),
+    },
     reminderMinutes: readTaskNumber(json['reminderMinutes'], 10080),
   );
 }
@@ -315,7 +313,7 @@ class CalendarData {
     this.showRoutines = true,
     this.deliveredReminders = const {},
     this.advice = const [],
-    this.themeIndex = 0,
+    this.themeIndex = defaultThemeIndex,
     this.darkMode = false,
     this.use24HourFormat = false,
   });
@@ -367,11 +365,7 @@ class CalendarData {
   Map<String, Object?> toJson() => {
     'schema':
         tasks.any(
-          (task) =>
-              task.unscheduled ||
-              task.isNote ||
-              task.keepPending ||
-              task.listSection != null,
+          (task) => task.unscheduled || task.isNote || task.listSection != null,
         )
         ? 6
         : taskLists.isNotEmpty ||

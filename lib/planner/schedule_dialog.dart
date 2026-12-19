@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../calendar/calendar_models.dart';
+import '../calendar/task_date_picker.dart';
 import 'planner_icons.dart';
 import 'recurring_models.dart';
 
@@ -23,12 +24,14 @@ class ScheduleDialog extends StatefulWidget {
     required this.medication,
     required this.jalali,
     this.today,
+    this.firstWeekday = 6,
     this.use24HourFormat = false,
     this.routine,
   });
 
   final bool medication;
   final bool jalali;
+  final int firstWeekday;
   final bool use24HourFormat;
   final DateTime? today;
   final Routine? routine;
@@ -168,7 +171,7 @@ class _ScheduleDialogState extends State<ScheduleDialog> {
         widget.medication
             ? 'دوره داروی جدید'
             : widget.routine == null
-            ? 'روتین جدید'
+            ? 'ساخت روتین'
             : 'ویرایش روتین',
       ),
       content: SizedBox(
@@ -303,33 +306,42 @@ class _ScheduleDialogState extends State<ScheduleDialog> {
                   ],
                 ],
                 const SizedBox(height: 12),
-                OutlinedButton.icon(
-                  icon: const Icon(Icons.event),
-                  label: Text('شروع: ${fullDateLabel(_start, widget.jalali)}'),
-                  onPressed: () async {
-                    final value = await showDatePicker(
-                      context: context,
-                      initialDate: _start,
-                      firstDate: DateTime(2000),
-                      lastDate: DateTime(2100),
-                      helpText: 'تاریخ شروع (میلادی)',
-                    );
-                    if (value != null && mounted) {
-                      setState(() => _start = value);
-                    }
-                  },
-                ),
-                Text(
-                  fullDateLabel(_start, !widget.jalali),
-                  style: const TextStyle(fontSize: 12),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: IconButton.outlined(
+                    key: const Key('schedule-date'),
+                    tooltip: widget.medication
+                        ? 'تاریخ شروع دارو'
+                        : 'تاریخ و ساعت روتین',
+                    icon: const Icon(Icons.calendar_month_rounded),
+                    onPressed: () async {
+                      final result = await pickTaskSchedule(
+                        context,
+                        date: _start,
+                        minutes: _times.firstOrNull,
+                        jalali: widget.jalali,
+                        firstWeekday: widget.firstWeekday,
+                        use24HourFormat: widget.use24HourFormat,
+                        showTime: !widget.medication && _mode == 0,
+                        title: widget.medication
+                            ? 'تاریخ شروع دارو'
+                            : _mode == 0
+                            ? 'تاریخ و ساعت روتین'
+                            : 'تاریخ شروع روتین',
+                      );
+                      if (result == null || !mounted) return;
+                      setState(() {
+                        _start = result.date;
+                        if (!widget.medication && _mode == 0) {
+                          _times[0] = result.minutes;
+                        }
+                      });
+                    },
+                  ),
                 ),
                 const SizedBox(height: 16),
-                if (widget.medication || _mode == 0) ...[
-                  Text(
-                    widget.medication
-                        ? 'ساعت‌های مصرف'
-                        : 'ساعت انجام و یادآوری',
-                  ),
+                if (widget.medication) ...[
+                  const Text('ساعت‌های مصرف'),
                   Wrap(
                     spacing: 8,
                     runSpacing: 6,
@@ -343,17 +355,14 @@ class _ScheduleDialogState extends State<ScheduleDialog> {
                             ),
                           ),
                           onPressed: () => _time(replacing: time),
-                          onDeleted: widget.medication
-                              ? () => setState(() => _times.remove(time))
-                              : null,
+                          onDeleted: () => setState(() => _times.remove(time)),
                         ),
                       ),
-                      if (widget.medication)
-                        ActionChip(
-                          avatar: const Icon(Icons.add, size: 16),
-                          label: const Text('افزودن ساعت'),
-                          onPressed: _time,
-                        ),
+                      ActionChip(
+                        avatar: const Icon(Icons.add, size: 16),
+                        label: const Text('افزودن ساعت'),
+                        onPressed: _time,
+                      ),
                     ],
                   ),
                 ],

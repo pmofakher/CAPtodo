@@ -1,48 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:captodo/calendar/task_date_picker.dart';
-import 'package:captodo/planner/planner_controller.dart';
 
-import 'planner_test.dart' show TestStorage;
-
-import 'package:captodo/planner/overdue_tasks.dart';
 import 'package:captodo/calendar/time_format.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:captodo/calendar/calendar_models.dart';
 import 'package:captodo/appearance/app_theme.dart';
 
 void main() {
-  testWidgets(
-    'overdue monitor catches expiry in the background and after a long pause',
-    (tester) async {
-      var now = DateTime(2026, 12, 16, 9);
-      final storage = TestStorage(
-        CalendarData(
-          tasks: [CalendarTask(id: 'a', date: now, title: 'Due', minutes: 540)],
-        ),
-      );
-      final controller = PlannerController(storage);
-      await controller.load();
-      final monitor = OverdueTaskMonitor(controller, clock: () => now);
-      await monitor.start();
-      expect(controller.data.tasks.single.status, TaskStatus.pending);
-      now = now.add(const Duration(seconds: 1));
-      await tester.pump(const Duration(seconds: 1));
-      expect(controller.data.tasks.single.status, TaskStatus.deferred);
-      expect(storage.data.tasks.single.status, TaskStatus.deferred);
-      await controller.update(
-        CalendarData(
-          tasks: [
-            CalendarTask(id: 'b', date: now, title: 'Later', minutes: 600),
-          ],
-        ),
-      );
-      now = DateTime(2026, 12, 17);
-      await monitor.tick();
-      expect(storage.data.tasks.single.status, TaskStatus.deferred);
-      monitor.dispose();
-      controller.dispose();
-    },
-  );
   for (final (minutes, use24, period) in [
     (0, false, 'AM'),
     (720, false, 'PM'),
@@ -98,49 +62,6 @@ void main() {
     });
   }
 
-  test('only expired pending tasks are deferred and metadata is retained', () {
-    final now = DateTime(2026, 12, 16, 12);
-    CalendarTask task(
-      String id,
-      DateTime date, {
-      int? minutes,
-      TaskStatus status = TaskStatus.pending,
-    }) => CalendarTask(
-      id: id,
-      date: date,
-      title: id,
-      minutes: minutes,
-      status: status,
-      subtasks: const [TaskSubtask(id: 's', title: 'step')],
-    );
-    final data = CalendarData(
-      tasks: [
-        task('past', now, minutes: 719),
-        task('exact', now, minutes: 720),
-        task('future', now, minutes: 721),
-        task('all-day-today', now),
-        task('yesterday', DateTime(2026, 12, 15)),
-        task('done', now, minutes: 600, status: TaskStatus.done),
-        task('cancelled', now, minutes: 600, status: TaskStatus.cancelled),
-      ],
-    );
-    final updated = deferOverdueTasks(data, now);
-    expect(
-      updated.tasks
-          .where((t) => t.status == TaskStatus.deferred)
-          .map((t) => t.id),
-      ['past', 'yesterday'],
-    );
-    expect(updated.tasks.first.subtasks.single.title, 'step');
-    expect(identical(deferOverdueTasks(updated, now), updated), true);
-    expect(
-      deferOverdueTasks(
-        data,
-        now.add(const Duration(seconds: 1)),
-      ).tasks[1].status,
-      TaskStatus.deferred,
-    );
-  });
   test(
     'midnight and noon formats are unambiguous without changing stored time',
     () {

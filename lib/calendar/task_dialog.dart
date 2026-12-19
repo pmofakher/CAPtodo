@@ -12,27 +12,15 @@ const taskColors = [
 ];
 const taskPriorityLabels = ['اختیاری', 'عادی', 'مهم', 'حیاتی'];
 const taskStatusLabels = <TaskStatus, String>{
-  TaskStatus.pending: 'در انتظار',
-  TaskStatus.done: 'انجام شد',
-  TaskStatus.cancelled: 'انجام نشد',
-  TaskStatus.deferred: 'زمان دیگر',
+  TaskStatus.pending: 'در انتظار انجام',
+  TaskStatus.done: 'انجام شده',
+  TaskStatus.cancelled: 'انجام نشده',
 };
 IconData statusIcon(TaskStatus status) => switch (status) {
   TaskStatus.pending => Icons.check_box_outline_blank,
   TaskStatus.done => Icons.check,
   TaskStatus.cancelled => Icons.close,
-  TaskStatus.deferred => Icons.radio_button_unchecked,
 };
-
-String statusLabelFor(CalendarTask task, TaskStatus status, {DateTime? now}) {
-  if (status == TaskStatus.cancelled) {
-    final deadline =
-        task.scheduledAt ??
-        DateTime(task.date.year, task.date.month, task.date.day, 23, 59, 59);
-    if (deadline.isAfter(now ?? DateTime.now())) return 'انجام نمی‌دم';
-  }
-  return taskStatusLabels[status]!;
-}
 
 class _SubtaskDraft {
   _SubtaskDraft(TaskSubtask value)
@@ -89,7 +77,6 @@ class _TaskDialogState extends State<TaskDialog> {
 
   late DateTime _date = widget.task?.date ?? widget.date;
   late bool _unscheduled = widget.task?.unscheduled ?? false;
-  bool _dateChanged = false;
   bool get _isNote => widget.task?.isNote ?? false;
   late int? _minutes = widget.task?.minutes;
   late int? _reminder = widget.task == null ? 10 : widget.task!.reminderMinutes;
@@ -135,7 +122,6 @@ class _TaskDialogState extends State<TaskDialog> {
       if (_minutes == null && _reminder == null) _reminder = 10;
       _date = result.date;
       _unscheduled = false;
-      _dateChanged = true;
       _minutes = result.minutes;
     });
     return true;
@@ -158,7 +144,6 @@ class _TaskDialogState extends State<TaskDialog> {
         notes: _notes.text.trim(),
         unscheduled: _unscheduled,
         isNote: _isNote,
-        keepPending: !_dateChanged && (widget.task?.keepPending ?? false),
         listSection: widget.task?.listId == _listId
             ? widget.task?.listSection
             : null,
@@ -202,19 +187,6 @@ class _TaskDialogState extends State<TaskDialog> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (_unscheduled) Text(_isNote ? 'یادداشت' : 'بدون تاریخ'),
-                if (!_unscheduled) ...[
-                  Text(
-                    weekdayLabel(_date.weekday, widget.jalali),
-                    style: Theme.of(context).textTheme.titleSmall,
-                  ),
-                  Text(fullDateLabel(_date, widget.jalali)),
-                  Text(
-                    fullDateLabel(_date, !widget.jalali),
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                ],
-                const SizedBox(height: 18),
                 TextFormField(
                   key: const Key('task-title'),
                   controller: _title,
@@ -332,17 +304,14 @@ class _TaskDialogState extends State<TaskDialog> {
                 if (!_isNote)
                   Row(
                     children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          key: const Key('task-calendar-button'),
-                          icon: const Icon(Icons.calendar_month_rounded),
-                          label: Text(
-                            _minutes == null
-                                ? 'انتخاب روز و ساعت'
-                                : '${fullDateLabel(_date, widget.jalali)} · ${formatClock(_minutes!, use24HourFormat: widget.use24HourFormat)}',
-                          ),
-                          onPressed: _pickDate,
-                        ),
+                      IconButton.outlined(
+                        key: const Key('task-calendar-button'),
+                        tooltip: _unscheduled
+                            ? 'انتخاب تاریخ و ساعت'
+                            : '${fullDateLabel(_date, widget.jalali)}'
+                                  '${_minutes == null ? '' : ' · ${formatClock(_minutes!, use24HourFormat: widget.use24HourFormat)}'}',
+                        icon: const Icon(Icons.calendar_month_rounded),
+                        onPressed: _pickDate,
                       ),
                       if (_minutes != null)
                         IconButton(
@@ -410,25 +379,33 @@ class _TaskDialogState extends State<TaskDialog> {
                   ),
                 ],
                 const SizedBox(height: 18),
-                const Text(
-                  'اهمیت تسک',
-                  style: TextStyle(fontWeight: FontWeight.w600),
-                ),
                 Wrap(
-                  spacing: 8,
+                  spacing: 6,
                   runSpacing: 4,
-                  children: List.generate(
-                    4,
-                    (index) => ChoiceChip(
-                      avatar: CircleAvatar(
-                        radius: 7,
-                        backgroundColor: taskColors[index],
-                      ),
-                      label: Text(taskPriorityLabels[index]),
-                      selected: _color == index,
-                      onSelected: (_) => setState(() => _color = index),
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    const Text(
+                      'اهمیت:',
+                      style: TextStyle(fontWeight: FontWeight.w600),
                     ),
-                  ),
+                    for (var index = 0; index < taskColors.length; index++)
+                      IconButton(
+                        key: ValueKey('task-priority-$index'),
+                        tooltip: taskPriorityLabels[index],
+                        isSelected: _color == index,
+                        icon: CircleAvatar(
+                          radius: 11,
+                          backgroundColor: taskColors[index],
+                        ),
+                        selectedIcon: CircleAvatar(
+                          radius: 11,
+                          backgroundColor: taskColors[index],
+                          foregroundColor: Colors.black87,
+                          child: const Icon(Icons.check, size: 15),
+                        ),
+                        onPressed: () => setState(() => _color = index),
+                      ),
+                  ],
                 ),
                 const SizedBox(height: 16),
                 const Text(
@@ -444,13 +421,7 @@ class _TaskDialogState extends State<TaskDialog> {
                           avatar: Icon(statusIcon(status), size: 16),
                           label: Text(taskStatusLabels[status]!),
                           selected: _status == status,
-                          onSelected: (_) async {
-                            if (status == TaskStatus.deferred &&
-                                !await _pickDate()) {
-                              return;
-                            }
-                            if (mounted) setState(() => _status = status);
-                          },
+                          onSelected: (_) => setState(() => _status = status),
                         ),
                       )
                       .toList(),

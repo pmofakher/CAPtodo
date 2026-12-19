@@ -1,5 +1,30 @@
 # CAP ToDo — گزارش تغییرات / Changelog
 
+## 0.1.0+21 — 2026-12-19
+
+- فارسی: سایدبار به حالت آیکونی جمع می‌شود. ترتیب آن تقویم، لیست‌ها، روتین‌ها
+  و امتیازهاست و بخش داروها از داخل لیست‌ها باز می‌شود.
+- English: Add an icon-only collapsed sidebar. Order destinations as Calendar,
+  Lists, Routines and Scores, with medication management inside Lists.
+- فارسی: همگام‌سازی کنار عنوان ماه تقویم قرار گرفت و «ورود به حساب» در پایین
+  سایدبار قرار دارد. راهنمای میان‌بر و رنگ اولویت در ویندوز، مک و لینوکس
+  نمایش داده می‌شود. نوشتهٔ یادآوری و بستن پنجره از پایین صفحه حذف شد.
+- English: Move sync beside the calendar month heading and keep account
+  sign-in at the bottom of the sidebar. Show shortcuts and the priority
+  legend on Windows, macOS and Linux. Remove the reminder footer text.
+- فارسی: تم هخامنشی پیش‌فرض شد. ساخت و ویرایش روتین عنوان مشخص دارد و
+  تاریخ و ساعت با آیکن تقویم باز می‌شود. اولویت تسک تنها با رنگ انتخاب
+  می‌شود. وضعیت‌های تسک به در انتظار، انجام شده و انجام نشده محدود شدند.
+  وضعیت «زمان دیگر» از داده‌های قبلی به در انتظار تبدیل می‌شود.
+- English: Default to the Achaemenid palette. Use dedicated routine editor
+  titles, calendar icon pickers and color-only task priority controls. Tasks
+  have three statuses, and legacy deferred tasks load as pending.
+
+- فارسی: هر ۹۲ تست Flutter، از جمله سایدبار جمع‌شده، ناوبری اندروید و
+  مهاجرت وضعیت، پاس شدند. تحلیل Dart ایرادی گزارش نکرد.
+- English: All 92 Flutter tests passed, including collapsed sidebar, Android
+  navigation and status migration. Dart analysis reported no issues.
+
 ## 0.0.20+20 — 2026-12-19
 
 - فارسی: دکمهٔ «وارد کردن CSV» در تنظیمات اضافه شد. بکاپ TickTick با

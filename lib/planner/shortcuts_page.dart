@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../calendar/task_dialog.dart';
+
 class ShortcutsPage extends StatelessWidget {
   const ShortcutsPage({super.key});
   static const shortcuts = [
@@ -11,50 +13,70 @@ class ShortcutsPage extends StatelessWidget {
     ('کلیک روی روز', 'ساخت تسک در همان روز'),
     ('کلیک روی تسک', 'ویرایش تسک و زیرتسک‌ها، اهمیت و زمان'),
     ('کلیک راست روی تسک', 'تغییر وضعیت یا حذف تسک'),
-    ('✓  /  ×  /  ○', 'انجام شد / انجام نشد / تعیین زمان دیگر'),
+    ('✓  /  ×  /  □', 'انجام شده / انجام نشده / در انتظار انجام'),
     ('دکمه تقویم تسک', 'انتخاب روان روز و ساعت با تاریخ شمسی و میلادی'),
   ];
   @override
   Widget build(BuildContext context) => Directionality(
     textDirection: TextDirection.rtl,
-    child: ListView(
-      padding: const EdgeInsets.all(24),
-      children: [
-        const Text(
-          'میان‌برها',
-          style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700),
-        ),
-        const SizedBox(height: 8),
-        const Text('کارهای روزانه، با چند حرکت ساده.'),
-        const SizedBox(height: 24),
-        ...shortcuts.map(
-          (entry) => Card(
-            elevation: 0,
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Wrap(
-                spacing: 24,
-                runSpacing: 8,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  SizedBox(
-                    width: 190,
-                    child: Text(
-                      entry.$1,
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
+    child: LayoutBuilder(
+      builder: (context, constraints) {
+        final legend = Card(
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'رنگ‌های اهمیت',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                for (final (index, color) in taskColors.indexed)
+                  ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: CircleAvatar(radius: 9, backgroundColor: color),
+                    title: Text(taskPriorityLabels[index]),
                   ),
-                  Text(entry.$2),
-                ],
-              ),
+              ],
             ),
           ),
-        ),
-        const SizedBox(height: 16),
-        const Text(
-          'برای کپی، Alt را تا رهاکردن موس نگه دار. فاصله روزها و ساعت‌های گروه حفظ می‌شوند.',
-        ),
-      ],
+        );
+        final guide = Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('میان‌برها', style: Theme.of(context).textTheme.headlineSmall),
+            const SizedBox(height: 12),
+            for (final (label, description) in shortcuts)
+              Card(
+                elevation: 0,
+                child: ListTile(
+                  title: Text(label),
+                  subtitle: Text(description),
+                ),
+              ),
+          ],
+        );
+        return ListView(
+          padding: const EdgeInsets.all(24),
+          children: [
+            if (constraints.maxWidth >= 620)
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: guide),
+                  const SizedBox(width: 14),
+                  SizedBox(width: 190, child: legend),
+                ],
+              )
+            else ...[
+              guide,
+              const SizedBox(height: 12),
+              legend,
+            ],
+          ],
+        );
+      },
     ),
   );
 }

@@ -4,7 +4,9 @@ import '../calendar/calendar_models.dart';
 import '../calendar/task_dialog.dart';
 import '../calendar/task_result_tile.dart';
 import 'planner_controller.dart';
+import 'planner_save_error_banner.dart';
 import 'planner_progress.dart';
+import 'schedule_pages.dart';
 
 const _templates = <String, (String, IconData)>{
   'learning': ('یادگیری', Icons.lightbulb_outline),
@@ -112,6 +114,41 @@ class _TaskListsPageState extends State<TaskListsPage> {
                   onPressed: () => _createList(),
                   icon: const Icon(Icons.add),
                   label: const Text('لیست جدید'),
+                ),
+                OutlinedButton.icon(
+                  key: const Key('list-medications'),
+                  onPressed: () {
+                    final theme = Theme.of(context);
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => Theme(
+                          data: theme,
+                          child: Scaffold(
+                            appBar: AppBar(title: const Text('داروها')),
+                            body: Column(
+                              children: [
+                                ListenableBuilder(
+                                  listenable: widget.controller,
+                                  builder: (_, _) => PlannerSaveErrorBanner(
+                                    controller: widget.controller,
+                                  ),
+                                ),
+                                Expanded(
+                                  child: SchedulePage(
+                                    controller: widget.controller,
+                                    medications: true,
+                                    today: widget.today,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.medication_outlined),
+                  label: const Text('داروها'),
                 ),
               ],
             ),

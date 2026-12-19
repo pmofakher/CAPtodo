@@ -87,7 +87,7 @@ void main() {
     final rescheduled = task.copyWith(
       date: DateTime(2026, 12, 14),
       minutes: 20,
-      status: TaskStatus.deferred,
+      status: TaskStatus.pending,
     );
     await controller.update(controller.data.copyWith(tasks: [rescheduled]));
     now = DateTime(2026, 12, 14, 0, 10);
@@ -191,7 +191,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('ویرایش تسک'), findsOneWidget);
       await tester.enterText(find.byKey(const Key('task-title')), 'Updated');
-      await tester.tap(find.text('حیاتی'));
+      await tester.tap(find.byKey(const ValueKey('task-priority-3')));
       await tester.tap(find.byKey(const Key('task-calendar-button')));
       await tester.pumpAndSettle();
       expect(find.byType(TaskDatePicker), findsOneWidget);
@@ -215,7 +215,7 @@ void main() {
   );
 
   testWidgets(
-    'task status chooser supports cancellation and deferral with a new date',
+    'task status chooser restores pending and the calendar icon reschedules',
     (tester) async {
       await size(tester);
       final store = TestStorage(
@@ -233,20 +233,22 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('task-a')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('انجام نشد'));
+      await tester.tap(find.text('انجام نشده'));
       await tester.tap(find.text('ذخیره تغییرات'));
       await tester.pumpAndSettle();
       expect(store.data.tasks.single.status, TaskStatus.cancelled);
       await tester.tap(find.byKey(const ValueKey('task-a')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('زمان دیگر'));
+      expect(find.text('زمان دیگر'), findsNothing);
+      await tester.tap(find.text('در انتظار انجام'));
+      await tester.tap(find.byKey(const Key('task-calendar-button')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('picker-2026-12-16')));
       await tester.tap(find.text('انتخاب زمان'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('ذخیره تغییرات'));
       await tester.pumpAndSettle();
-      expect(store.data.tasks.single.status, TaskStatus.deferred);
+      expect(store.data.tasks.single.status, TaskStatus.pending);
       expect(dateKey(store.data.tasks.single.date), '2026-12-16');
       expect(tester.takeException(), isNull);
     },

@@ -16,6 +16,8 @@ Future<TaskSchedule?> pickTaskSchedule(
   int? minutes,
   int firstWeekday = 6,
   bool use24HourFormat = false,
+  bool showTime = true,
+  String title = 'روز و ساعت انجام تسک',
 }) => showDialog<TaskSchedule>(
   context: context,
   builder: (_) => TaskDatePicker(
@@ -24,6 +26,8 @@ Future<TaskSchedule?> pickTaskSchedule(
     jalali: jalali,
     firstWeekday: firstWeekday,
     use24HourFormat: use24HourFormat,
+    showTime: showTime,
+    title: title,
   ),
 );
 
@@ -35,12 +39,16 @@ class TaskDatePicker extends StatefulWidget {
     required this.jalali,
     required this.firstWeekday,
     this.use24HourFormat = false,
+    this.showTime = true,
+    this.title = 'روز و ساعت انجام تسک',
   });
   final DateTime date;
   final int minutes;
   final bool jalali;
   final int firstWeekday;
   final bool use24HourFormat;
+  final bool showTime;
+  final String title;
 
   @override
   State<TaskDatePicker> createState() => _TaskDatePickerState();
@@ -81,7 +89,7 @@ class _TaskDatePickerState extends State<TaskDatePicker> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: AlertDialog(
-        title: const Text('روز و ساعت انجام تسک'),
+        title: Text(widget.title),
         content: SizedBox(
           width: 430,
           child: SingleChildScrollView(
@@ -221,66 +229,69 @@ class _TaskDatePickerState extends State<TaskDatePicker> {
                   ),
                 ),
                 Text(fullDateLabel(_selected, widget.jalali)),
-                const SizedBox(height: 12),
-                if (!widget.use24HourFormat) ...[
-                  SegmentedButton<bool>(
-                    key: const Key('picker-period'),
-                    segments: const [
-                      ButtonSegment(value: false, label: Text('AM')),
-                      ButtonSegment(value: true, label: Text('PM')),
-                    ],
-                    selected: {_hour >= 12},
-                    onSelectionChanged: (value) => setState(
-                      () => _hour = _hour % 12 + (value.first ? 12 : 0),
-                    ),
-                  ),
+                if (widget.showTime) ...[
                   const SizedBox(height: 12),
-                ],
-                Row(
-                  children: [
-                    Expanded(
-                      child: DropdownButtonFormField<int>(
-                        key: const Key('picker-hour'),
-                        initialValue: widget.use24HourFormat
-                            ? _hour
-                            : (_hour % 12 == 0 ? 12 : _hour % 12),
-                        decoration: const InputDecoration(labelText: 'ساعت'),
-                        items: List.generate(
-                          widget.use24HourFormat ? 24 : 12,
-                          (i) => DropdownMenuItem(
-                            value: widget.use24HourFormat ? i : i + 1,
-                            child: Text(
-                              (widget.use24HourFormat ? i : i + 1)
-                                  .toString()
-                                  .padLeft(2, '0'),
+                  if (!widget.use24HourFormat) ...[
+                    SegmentedButton<bool>(
+                      key: const Key('picker-period'),
+                      segments: const [
+                        ButtonSegment(value: false, label: Text('AM')),
+                        ButtonSegment(value: true, label: Text('PM')),
+                      ],
+                      selected: {_hour >= 12},
+                      onSelectionChanged: (value) => setState(
+                        () => _hour = _hour % 12 + (value.first ? 12 : 0),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                  Row(
+                    children: [
+                      Expanded(
+                        child: DropdownButtonFormField<int>(
+                          key: const Key('picker-hour'),
+                          initialValue: widget.use24HourFormat
+                              ? _hour
+                              : (_hour % 12 == 0 ? 12 : _hour % 12),
+                          decoration: const InputDecoration(labelText: 'ساعت'),
+                          items: List.generate(
+                            widget.use24HourFormat ? 24 : 12,
+                            (i) => DropdownMenuItem(
+                              value: widget.use24HourFormat ? i : i + 1,
+                              child: Text(
+                                (widget.use24HourFormat ? i : i + 1)
+                                    .toString()
+                                    .padLeft(2, '0'),
+                              ),
                             ),
                           ),
-                        ),
-                        onChanged: (value) => setState(
-                          () => _hour = widget.use24HourFormat
-                              ? value!
-                              : value! % 12 + (_hour >= 12 ? 12 : 0),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: DropdownButtonFormField<int>(
-                        key: const Key('picker-minute'),
-                        initialValue: _minute,
-                        decoration: const InputDecoration(labelText: 'دقیقه'),
-                        items: List.generate(
-                          60,
-                          (i) => DropdownMenuItem(
-                            value: i,
-                            child: Text(i.toString().padLeft(2, '0')),
+                          onChanged: (value) => setState(
+                            () => _hour = widget.use24HourFormat
+                                ? value!
+                                : value! % 12 + (_hour >= 12 ? 12 : 0),
                           ),
                         ),
-                        onChanged: (value) => setState(() => _minute = value!),
                       ),
-                    ),
-                  ],
-                ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: DropdownButtonFormField<int>(
+                          key: const Key('picker-minute'),
+                          initialValue: _minute,
+                          decoration: const InputDecoration(labelText: 'دقیقه'),
+                          items: List.generate(
+                            60,
+                            (i) => DropdownMenuItem(
+                              value: i,
+                              child: Text(i.toString().padLeft(2, '0')),
+                            ),
+                          ),
+                          onChanged: (value) =>
+                              setState(() => _minute = value!),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ],
             ),
           ),
@@ -295,7 +306,7 @@ class _TaskDatePickerState extends State<TaskDatePicker> {
               context,
               TaskSchedule(_selected, _hour * 60 + _minute),
             ),
-            child: const Text('انتخاب زمان'),
+            child: Text(widget.showTime ? 'انتخاب زمان' : 'انتخاب تاریخ'),
           ),
         ],
       ),

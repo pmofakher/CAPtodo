@@ -380,7 +380,9 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('داروها'));
+      await tester.tap(find.byKey(const ValueKey('nav-7')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('list-medications')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('افزودن دارو'));
       await tester.pumpAndSettle();
@@ -399,9 +401,18 @@ void main() {
       expect(store.data.medications.single.remaining, 2);
       await tester.tap(find.text('بستن'));
       await tester.pumpAndSettle();
+      await tester.pageBack();
+      await tester.pumpAndSettle();
       await tester.tap(find.text('روتین‌ها'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('افزودن روتین'));
+      await tester.pumpAndSettle();
+      expect(find.text('ساخت روتین'), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const Key('schedule-date')));
+      await tester.tap(find.byKey(const Key('schedule-date')));
+      await tester.pumpAndSettle();
+      expect(find.text('تاریخ و ساعت روتین'), findsOneWidget);
+      await tester.tap(find.text('انصراف').last);
       await tester.pumpAndSettle();
       await tester.enterText(
         find.byKey(const Key('schedule-name')),

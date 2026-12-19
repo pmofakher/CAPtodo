@@ -26,6 +26,7 @@ void main() {
     await oldFile.writeAsString(
       jsonEncode(
         CalendarData(
+          themeIndex: 0,
           tasks: [
             CalendarTask(
               id: 'old',
@@ -127,7 +128,7 @@ void main() {
       'jalali': true,
       'visibleWeeks': 3,
     });
-    expect(old.themeIndex, 0);
+    expect(old.themeIndex, 1);
     expect(old.darkMode, false);
     final chosen = old.copyWith(themeIndex: 3, darkMode: true);
     final restored = CalendarData.fromJson(
@@ -141,7 +142,7 @@ void main() {
       'themeIndex': 99,
       'themeId': 'unknown',
     });
-    expect(invalid.themeIndex, 0);
+    expect(invalid.themeIndex, 1);
   });
   test('four palettes differ and night mode uses readable dark surfaces', () {
     expect(

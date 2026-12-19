@@ -96,7 +96,7 @@ class SyncPage extends StatelessWidget {
         padding: const EdgeInsets.all(24),
         children: [
           const Text(
-            'سینک با گوگل‌درایو',
+            'ورود به حساب',
             style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 12),
@@ -111,7 +111,7 @@ class SyncPage extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Icon(
-                    Icons.cloud_sync_outlined,
+                    Icons.account_circle_outlined,
                     size: 44,
                     color: Theme.of(context).colorScheme.primary,
                   ),
@@ -156,13 +156,7 @@ class SyncPage extends StatelessWidget {
                           onPressed:
                               !controller.drive.configured || controller.busy
                               ? null
-                              : () async {
-                                  await controller.connect();
-                                  if (context.mounted &&
-                                      controller.drive.account != null) {
-                                    await _sync(context);
-                                  }
-                                },
+                              : controller.connect,
                           icon: const Icon(Icons.login),
                           label: const Text('ورود با گوگل'),
                         )

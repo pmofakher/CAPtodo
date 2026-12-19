@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'planner/planner_shell.dart';
 import 'appearance/app_theme.dart';
+import 'appearance/palette_ids.dart';
 
 class CAPtodoApp extends StatelessWidget {
   const CAPtodoApp({super.key});
@@ -14,7 +15,7 @@ class CAPtodoApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       supportedLocales: const [Locale('fa'), Locale('en')],
-      theme: capTheme(0, false),
+      theme: capTheme(defaultThemeIndex, false),
       home: const PlannerShell(),
     );
   }

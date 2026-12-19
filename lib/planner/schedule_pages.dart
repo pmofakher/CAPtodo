@@ -24,6 +24,7 @@ class SchedulePage extends StatelessWidget {
       builder: (_) => ScheduleDialog(
         medication: medications,
         jalali: controller.data.jalali,
+        firstWeekday: controller.data.firstWeekday,
         use24HourFormat: controller.data.use24HourFormat,
         today: today,
         routine: routine,

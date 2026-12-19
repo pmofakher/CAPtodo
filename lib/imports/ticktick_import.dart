@@ -193,7 +193,6 @@ class TickTickBackup {
           subtasks: children,
           unscheduled: schedule == null || root.isNote,
           isNote: root.isNote,
-          keepPending: expired && root.status == TaskStatus.pending,
           minutes: hasTime ? schedule.hour * 60 + schedule.minute : null,
           reminderMinutes: hasTime && !expired ? root.reminderMinutes : null,
         ),
